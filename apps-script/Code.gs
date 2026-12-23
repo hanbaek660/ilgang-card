@@ -97,7 +97,7 @@ function handle(b) {
     return locked(function () {
       var list = members();
       for (var i = 0; i < list.length; i++) {
-        if (list[i].name === who) { memberSheet().deleteRow(i + 2); return { ok: true }; }
+        if (list[i].name === who) { memberSheet().deleteRow(i + 2); cache.remove('fail_' + who); return { ok: true }; }
       }
       return { ok: false, error: '그 이름으로 가입한 사람이 없습니다.' };
     });

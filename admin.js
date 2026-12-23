@@ -131,10 +131,10 @@
     $('refresh').onclick = load;
     $('add').onclick = () => openEdit(null);
     $('reset').onclick = async () => {
-      const who = (prompt('비밀번호를 잊은 사람의 이름을 적어 주세요.\n그 사람의 가입이 지워져 새 비밀번호로 다시 가입할 수 있습니다. 적어 둔 카드 내용은 그대로 남습니다.') || '').trim();
+      const who = (prompt('비밀번호를 잊은 사람의 이름을 적어 주세요.\n그 사람의 가입이 지워져 새 비밀번호로 다시 가입할 수 있습니다. 적어 둔 카드 내용은 그대로 남습니다.\n\n가입한 사람: ' + (members.join(', ') || '없음')) || '').trim();
       if (!who) return;
       const r = await Api.call('reset', { who });
-      setStatus(r.ok ? `${who} 님의 비밀번호를 초기화했습니다. 다시 가입하라고 알려 주세요.` : r.error, r.ok ? 'ok' : 'err');
+      setStatus(r.ok ? `${who} 님의 비밀번호를 초기화했습니다. 메인 화면에서 같은 이름과 새 숫자 네 자리로 '처음이면 가입하기'를 누르라고 알려 주세요.` : r.error, r.ok ? 'ok' : 'err');
       if (r.ok) load();
     };
     $('bulk').onclick = () => $('bulkFiles').click();
