@@ -1,0 +1,67 @@
+// 메인 화면(예시 카드 + 로그인)과 내 카드 쓰는 화면
+(() => {
+  const $ = id => document.getElementById(id);
+  document.querySelectorAll('[data-year]').forEach(e => (e.textContent = CONFIG.YEAR));
+  document.querySelectorAll('[data-org]').forEach(e => (e.textContent = CONFIG.ORG));
+
+  const SAMPLE = {
+    name: '홍길동', title: 'Project Designer', goal: '기본기가 탄탄한 설계자가 된다.',
+    i1: '월·수·금 오전 7시에 30분씩 운동하여 체력과 집중력을 기른다.',
+    i2: '점심시간에 15분씩 주 3회 독서하여 사고력을 키운다.',
+    i3: '도면 출력 후 2회 이상 검토하여 설계 오류를 줄인다.',
+  };
+  const FIELDS = ['title', 'goal', 'i1', 'i2', 'i3'];
+  let me = '';
+  const read = () => Object.assign({ name: me }, Object.fromEntries(FIELDS.map(k => [k, $(k).value.trim()])));
+
+  // 메인 화면의 예시 카드
+  Card.render($('sample'), entryToCard(SAMPLE), null);
+
+  let timer;
+  function draw() {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      const v = read();
+      // 아직 안 적은 칸은 예시 글로 보여 줌
+      const shown = Object.assign({ name: me }, Object.fromEntries(FIELDS.map(k => [k, v[k] || SAMPLE[k]])));
+      Card.render($('card'), entryToCard(shown), null);
+      $('goalHint').textContent = v.goal && !/다\.?$/.test(v.goal) ? '문장 끝을 "~한다."로 맺어 주세요.' : '';
+      const noNum = ['i1', 'i2', 'i3'].filter(k => v[k] && !/\d/.test(v[k])).map(k => k[1]);
+      $('itemHint').textContent = noNum.length ? `실천 ${noNum.join(', ')}번에 숫자(언제·얼마나·몇 번)를 넣으면 더 좋아요.` : '';
+    }, 150);
+  }
+
+  function setStatus(text, cls) { const s = $('status'); s.textContent = text; s.className = 'status ' + (cls || ''); }
+
+  Gate.open('staff', async who => {
+    me = who.name;
+    $('who').textContent = me;
+    $('toAdmin').hidden = who.role !== 'admin';
+    $('logout').onclick = ev => { ev.preventDefault(); Gate.logout(); };
+    FIELDS.forEach(k => $(k).addEventListener('input', draw));
+    draw();
+
+    // 전에 보낸 내 카드가 있으면 불러옴
+    const r = await Api.call('mine');
+    if (r.ok && r.entry) {
+      FIELDS.forEach(k => ($(k).value = r.entry[k] || ''));
+      draw();
+      setStatus('전에 보낸 내용입니다. 고친 뒤 다시 보내기를 누르면 바뀝니다.', 'ok');
+    }
+
+    $('down').onclick = async () => {
+      await Card.render($('card'), entryToCard(read()), null);
+      download(await Card.toBlob($('card')), `일강삼목카드_${me}.png`);
+    };
+
+    $('form').addEventListener('submit', async ev => {
+      ev.preventDefault();
+      $('send').disabled = true;
+      setStatus('보내는 중…');
+      const res = await Api.call('submit', { entry: read() });
+      $('send').disabled = false;
+      if (res.ok) setStatus('보냈습니다. 고맙습니다! 고칠 일이 있으면 다시 들어와 고치고 보내면 됩니다.', 'ok');
+      else setStatus(res.error, 'err');
+    });
+  });
+})();

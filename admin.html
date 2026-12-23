@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>일강삼목 카드 · 관리</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<section id="gate" class="narrow">
+  <div class="eyebrow">HANBAEK · 一綱三目 · 관리</div>
+  <h1>카드 관리</h1>
+  <p class="lead">관리자만 들어갈 수 있습니다.</p>
+  <div id="login"></div>
+</section>
+
+<main id="app" class="wrap" hidden>
+  <div class="eyebrow"><span data-org></span> · <span data-year></span> / 一綱三目 · 관리</div>
+  <h1>일강삼목 카드 관리</h1>
+  <p class="who"><b id="who"></b> 님 · <a href="index.html">내 카드 쓰기</a> · <a href="#" id="logout">로그아웃</a></p>
+  <p class="note"><b>일강삼목(一綱三目)</b>은 하나의 줄기와 세 가지 실천입니다. 벼리(綱) 하나를 들면 그물눈(目)이 따라 펴지듯, 올해의 <b>목표 하나</b>와 그것을 이루는 <b>작은 실천 셋</b>을 카드 한 장에 담습니다.</p>
+
+  <div class="bar">
+    <span class="count" id="count"></span>
+    <button class="ghost" id="refresh">새로 고침</button>
+    <button class="ghost" id="add">직접 추가</button>
+    <button class="ghost" id="bulk">사진 한꺼번에 넣기</button>
+    <button class="ghost" id="reset">비밀번호 초기화</button>
+    <button class="ghost" id="csv">목록 엑셀로 받기</button>
+    <button class="primary" id="zip">카드 모두 내려받기</button>
+  </div>
+  <p class="tip">사진 한꺼번에 넣기: 파일 이름에 직원 이름이 들어 있으면(예: 홍길동.jpg) 알아서 짝을 맞춥니다. 사진은 인터넷에 올라가지 않고 이 컴퓨터의 브라우저에만 보관됩니다.</p>
+  <p class="tip" id="waiting"></p>
+  <p class="status" id="status" role="status"></p>
+  <input type="file" id="bulkFiles" accept="image/*" multiple hidden>
+
+  <div class="grid" id="grid"></div>
+  <p class="empty" id="empty" hidden>아직 받은 내용이 없습니다.</p>
+</main>
+
+<dialog id="dlg">
+  <form class="inner" id="edit" autocomplete="off">
+    <h2 id="dlgTitle">고치기</h2>
+    <p class="tip">강조할 곳을 직접 정하려면 그 부분을 [대괄호]로 감싸세요. 목표의 줄을 직접 나누려면 Enter 로 줄을 바꾸세요.</p>
+    <div class="cols">
+      <div class="panel">
+        <div class="field">
+          <label>이름 · 영문 직함</label>
+          <div class="row2"><input type="text" id="e_name" maxlength="20" required><input type="text" id="e_title" maxlength="40"></div>
+        </div>
+        <div class="field"><label><span class="han">綱</span> 목표</label><textarea id="e_goal" rows="2" maxlength="80"></textarea></div>
+        <div class="field">
+          <label><span class="han">目</span> 실천 셋</label>
+          <div class="item"><span class="num">1</span><textarea id="e_i1" rows="2" maxlength="100"></textarea></div>
+          <div class="item"><span class="num">2</span><textarea id="e_i2" rows="2" maxlength="100"></textarea></div>
+          <div class="item"><span class="num">3</span><textarea id="e_i3" rows="2" maxlength="100"></textarea></div>
+        </div>
+        <div class="field">
+          <label>사진</label>
+          <div class="actions" style="margin-top:6px">
+            <button type="button" class="ghost small" id="pickPhoto">사진 고르기</button>
+            <button type="button" class="ghost small" id="dropPhoto">사진 빼기</button>
+          </div>
+          <input type="file" id="photoFile" accept="image/*" hidden>
+          <div class="sliders">
+            <span>크기</span><input type="range" id="p_zoom" min="1" max="3" step="0.01" value="1">
+            <span>좌우</span><input type="range" id="p_x" min="0" max="1" step="0.01" value="0.5">
+            <span>위아래</span><input type="range" id="p_y" min="0" max="1" step="0.01" value="0.3">
+          </div>
+        </div>
+      </div>
+      <div>
+        <canvas class="card" id="e_card" width="1600" height="1224"></canvas>
+        <div class="actions" style="margin-top:16px; justify-content:flex-end">
+          <span class="status" id="e_status" style="margin:0 auto 0 0"></span>
+          <button type="button" class="ghost" id="cancel">닫기</button>
+          <button class="primary" id="save">저장</button>
+        </div>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<script src="config.js"></script>
+<script src="card-design.js"></script>
+<script src="api.js"></script>
+<script src="store.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

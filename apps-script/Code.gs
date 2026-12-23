@@ -1,0 +1,184 @@
+/**
+ * 일강삼목 카드 저장소 (구글 시트에 붙여 쓰는 Apps Script)
+ * 쓰는 법은 설치안내.md 를 보세요.
+ *
+ * - 직원: 이름 + 본인이 정한 숫자 네 자리로 가입. 본인 카드만 보고 고칩니다.
+ * - 관리자: 아래 ADMINS 에 적힌 사람만. 모든 카드를 보고 고칩니다.
+ *
+ * 관리자 비밀번호는 구글 시트 안에서만 바꿔 적습니다.
+ * (이 파일을 깃허브에 올릴 때는 비밀번호를 적지 않은 채로 둡니다)
+ */
+var ADMINS = {
+  '한주아': '여기에_비밀번호',
+  '이주현': '여기에_비밀번호',
+  '김진한': '여기에_비밀번호'
+};
+var SHEET_NAME = '일강삼목';
+var MEMBER_SHEET = '회원';
+var ROSTER_SHEET = '명단'; // 이 이름의 시트를 만들고 A열에 직원 이름을 적어 두면, 그 사람들만 가입할 수 있습니다 (없으면 누구나 가입)
+var HEAD = ['id', '이름', '영문 직함', '목표', '실천 1', '실천 2', '실천 3', '고친 때'];
+
+function doPost(e) {
+  var out;
+  try {
+    out = handle(JSON.parse(e.postData.contents));
+  } catch (err) {
+    out = { ok: false, error: '처리하다 문제가 생겼습니다: ' + err.message };
+  }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doGet() {
+  return ContentService.createTextOutput('일강삼목 카드 저장소가 켜져 있습니다.');
+}
+
+function handle(b) {
+  var name = clip(b.name, 20), pin = String(b.pin == null ? '' : b.pin);
+  var isAdminName = ADMINS.hasOwnProperty(name);
+
+  if (b.action === 'signup') return signup(name, pin, isAdminName);
+
+  // 여러 번 틀리면 잠깐 막음 (숫자 네 자리를 하나씩 넣어 보는 것을 막기 위함)
+  var cache = CacheService.getScriptCache(), failKey = 'fail_' + name;
+  var fails = Number(cache.get(failKey) || 0);
+  if (fails >= 5) return { ok: false, error: '여러 번 틀려 잠시 막혔습니다. 10분 뒤에 다시 해 주세요.' };
+
+  var role = null;
+  if (isAdminName) {
+    var apw = ADMINS[name];
+    if (apw && apw.indexOf('여기에') !== 0 && pin === apw) role = 'admin';
+  } else if (name && pin) {
+    var m = member(name);
+    if (m && m.hash === hash(m.salt, pin)) role = 'staff';
+  }
+  if (!role) {
+    cache.put(failKey, String(fails + 1), 600);
+    return { ok: false, error: '이름이나 비밀번호가 맞지 않습니다.' };
+  }
+  if (fails) cache.remove(failKey);
+
+  if (b.action === 'login') return { ok: true, role: role, name: name };
+  if (b.action === 'mine') return { ok: true, entry: findBy('name', name) };
+
+  if (b.action === 'submit') {
+    var e = b.entry || {};
+    var byAdmin = role === 'admin' && b.asAdmin;
+    var row = {
+      name: byAdmin ? clip(e.name, 20) : name, // 직원은 본인 카드만 고칠 수 있음
+      title: clip(e.title, 40), goal: clip(e.goal, 100),
+      i1: clip(e.i1, 120), i2: clip(e.i2, 120), i3: clip(e.i3, 120)
+    };
+    if (!row.name) return { ok: false, error: '이름을 적어 주세요.' };
+    return locked(function () {
+      var sh = sheet();
+      var at = byAdmin && e.id ? rowOf('id', e.id) : rowOf('name', row.name);
+      var id = at > 0 ? sh.getRange(at, 1).getDisplayValue() : Utilities.getUuid();
+      var now = new Date().toISOString();
+      var values = [id, row.name, row.title, row.goal, row.i1, row.i2, row.i3, now].map(safe);
+      if (at > 0) sh.getRange(at, 1, 1, HEAD.length).setValues([values]);
+      else sh.appendRow(values);
+      row.id = id; row.updated = now;
+      return { ok: true, entry: row };
+    });
+  }
+
+  if (role !== 'admin') return { ok: false, error: '관리자만 할 수 있습니다.' };
+
+  if (b.action === 'list') return { ok: true, entries: all(), members: members().map(function (x) { return x.name; }) };
+  if (b.action === 'delete') {
+    return locked(function () {
+      var r = rowOf('id', b.id);
+      if (r > 0) sheet().deleteRow(r);
+      return { ok: true };
+    });
+  }
+  if (b.action === 'reset') {
+    var who = clip(b.who, 20);
+    return locked(function () {
+      var list = members();
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].name === who) { memberSheet().deleteRow(i + 2); return { ok: true }; }
+      }
+      return { ok: false, error: '그 이름으로 가입한 사람이 없습니다.' };
+    });
+  }
+  return { ok: false, error: '알 수 없는 요청입니다.' };
+}
+
+function signup(name, pin, isAdminName) {
+  if (!name) return { ok: false, error: '이름을 적어 주세요.' };
+  if (!/^\d{4}$/.test(pin)) return { ok: false, error: '비밀번호는 숫자 네 자리로 정해 주세요.' };
+  if (isAdminName) return { ok: false, error: '관리자는 가입하지 않고 바로 로그인합니다.' };
+  var roster = rosterNames();
+  if (roster.length && roster.indexOf(name) < 0) return { ok: false, error: '명단에 없는 이름입니다. 담당자에게 알려 주세요.' };
+  return locked(function () {
+    if (member(name)) return { ok: false, error: '이미 가입된 이름입니다. 로그인해 주세요.' };
+    var salt = Utilities.getUuid();
+    memberSheet().appendRow([safe(name), salt, hash(salt, pin), new Date().toISOString()]);
+    return { ok: true, role: 'staff', name: name };
+  });
+}
+
+function locked(fn) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try { return fn(); } finally { lock.releaseLock(); }
+}
+
+// 비밀번호는 그대로 적어 두지 않고 알아볼 수 없게 바꿔서 둠
+function hash(salt, pin) {
+  var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + ':' + pin, Utilities.Charset.UTF_8);
+  return bytes.map(function (x) { return ('0' + (x & 0xff).toString(16)).slice(-2); }).join('');
+}
+
+function makeSheet(name, head) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(name);
+  if (!sh) {
+    sh = ss.insertSheet(name);
+    sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+    sh.getRange(1, 1, sh.getMaxRows(), head.length).setNumberFormat('@');
+  }
+  return sh;
+}
+function sheet() { return makeSheet(SHEET_NAME, HEAD); }
+function memberSheet() { return makeSheet(MEMBER_SHEET, ['이름', 'salt', 'hash', '가입한 때']); }
+
+function clip(v, n) { return String(v == null ? '' : v).trim().slice(0, n); }
+// 시트가 글을 계산식으로 잘못 읽지 않도록, 위험한 첫 글자 앞에 빈칸을 하나 둠
+function safe(v) { return /^[=+\-@]/.test(v) ? ' ' + v : v; }
+
+function rows(sh, width) {
+  var n = sh.getLastRow() - 1;
+  return n < 1 ? [] : sh.getRange(2, 1, n, width).getDisplayValues();
+}
+function all() {
+  return rows(sheet(), HEAD.length).map(function (r) {
+    return { id: r[0], name: r[1].trim(), title: r[2].trim(), goal: r[3].trim(), i1: r[4].trim(), i2: r[5].trim(), i3: r[6].trim(), updated: r[7] };
+  });
+}
+function members() {
+  return rows(memberSheet(), 3).map(function (r) { return { name: r[0].trim(), salt: r[1], hash: r[2] }; });
+}
+function member(name) {
+  var list = members();
+  for (var i = 0; i < list.length; i++) if (list[i].name === name) return list[i];
+  return null;
+}
+function rosterNames() {
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(ROSTER_SHEET);
+  if (!sh || sh.getLastRow() < 1) return [];
+  return sh.getRange(1, 1, sh.getLastRow(), 1).getDisplayValues().map(function (r) { return r[0].trim(); }).filter(String);
+}
+function findBy(key, value) {
+  var list = all();
+  for (var i = 0; i < list.length; i++) if (list[i][key] === value) return list[i];
+  return null;
+}
+// 찾는 값이 있는 줄 번호 (없으면 0)
+function rowOf(key, value) {
+  var list = all();
+  for (var i = 0; i < list.length; i++) if (list[i][key] === value) return i + 2;
+  return 0;
+}

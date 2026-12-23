@@ -1,0 +1,182 @@
+// 팀장 관리 화면
+(() => {
+  const $ = id => document.getElementById(id);
+  document.querySelectorAll('[data-year]').forEach(e => (e.textContent = CONFIG.YEAR));
+  document.querySelectorAll('[data-org]').forEach(e => (e.textContent = CONFIG.ORG));
+
+  let entries = [], members = [];
+  const work = document.createElement('canvas'); // 큰 카드를 그리는 보이지 않는 종이
+  const FIELDS = ['name', 'title', 'goal', 'i1', 'i2', 'i3'];
+  const fileName = e => `일강삼목카드_${e.name.replace(/[\\/:*?"<>|]/g, '')}.png`;
+  function setStatus(text, cls) { const s = $('status'); s.textContent = text; s.className = 'status ' + (cls || ''); }
+
+  function el(tag, props, ...kids) {
+    const n = Object.assign(document.createElement(tag), props || {});
+    kids.forEach(k => n.append(k));
+    return n;
+  }
+
+  async function cardBlob(e) {
+    await Card.render(work, entryToCard(e), await Photos.get(e.id));
+    return Card.toBlob(work);
+  }
+
+  async function paintTile(e, canvas, mark) {
+    const photo = await Photos.get(e.id);
+    await Card.render(work, entryToCard(e), photo);
+    canvas.width = work.width / 2; canvas.height = work.height / 2;
+    canvas.getContext('2d').drawImage(work, 0, 0, canvas.width, canvas.height);
+    mark.textContent = photo ? '' : '사진 없음';
+  }
+
+  async function renderGrid() {
+    const grid = $('grid');
+    grid.textContent = '';
+    $('empty').hidden = entries.length > 0;
+    $('count').textContent = `받은 카드 ${entries.length}명`;
+    const jobs = [];
+    for (const e of entries) {
+      const canvas = el('canvas', { className: 'card' });
+      const mark = el('span', { className: 'nophoto' });
+      const when = e.updated ? new Date(e.updated).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+      const bEdit = el('button', { className: 'ghost small', textContent: '고치기 · 사진' });
+      const bDown = el('button', { className: 'small', textContent: '내려받기' });
+      const bDel = el('button', { className: 'ghost small', textContent: '지우기' });
+      bEdit.onclick = () => openEdit(e);
+      bDown.onclick = async () => download(await cardBlob(e), fileName(e));
+      bDel.onclick = async () => {
+        if (!confirm(`${e.name} 님의 카드를 지울까요? 되돌릴 수 없습니다.`)) return;
+        const r = await Api.call('delete', { id: e.id });
+        if (!r.ok) return setStatus(r.error, 'err');
+        await Photos.remove(e.id);
+        await load();
+      };
+      const nameBox = el('b', { textContent: e.name });
+      nameBox.append(mark);
+      grid.append(el('div', { className: 'tile' }, canvas,
+        el('div', { className: 'meta' }, nameBox, el('span', { textContent: `${e.title || ''} · ${when}` })),
+        el('div', { className: 'actions' }, bEdit, bDown, bDel)));
+      jobs.push([e, canvas, mark]);
+    }
+    for (const j of jobs) await paintTile(...j); // 한 장씩 차례로 그림
+  }
+
+  async function load() {
+    setStatus('불러오는 중…');
+    const r = await Api.call('list');
+    if (!r.ok) return setStatus(r.error, 'err');
+    entries = r.entries.slice().sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+    members = r.members || [];
+    const done = new Set(entries.map(e => e.name));
+    const waiting = members.filter(n => !done.has(n));
+    $('waiting').textContent = `가입 ${members.length}명` + (waiting.length ? ` · 가입했지만 아직 안 낸 사람: ${waiting.join(', ')}` : '');
+    setStatus('');
+    await renderGrid();
+  }
+
+  /* ---------- 고치기 창 ---------- */
+  let editing = null, editPhoto = null, photoChanged = false, timer;
+  const readEdit = () => Object.fromEntries(FIELDS.map(k => [k, $('e_' + k).value.trim()]));
+  function drawEdit() {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (editPhoto) Object.assign(editPhoto, { zoom: +$('p_zoom').value, x: +$('p_x').value, y: +$('p_y').value });
+      Card.render($('e_card'), entryToCard(readEdit()), editPhoto);
+    }, 80);
+  }
+  async function openEdit(e) {
+    editing = e; photoChanged = false;
+    $('dlgTitle').textContent = e ? `${e.name} 님 카드 고치기` : '직접 추가';
+    FIELDS.forEach(k => ($('e_' + k).value = e ? e[k] || '' : ''));
+    const saved = e ? await Photos.get(e.id) : null;
+    editPhoto = saved ? Object.assign({}, saved) : null;
+    $('p_zoom').value = editPhoto ? editPhoto.zoom || 1 : 1;
+    $('p_x').value = editPhoto && editPhoto.x != null ? editPhoto.x : 0.5;
+    $('p_y').value = editPhoto && editPhoto.y != null ? editPhoto.y : 0.3;
+    $('e_status').textContent = '';
+    $('dlg').showModal();
+    drawEdit();
+  }
+  FIELDS.forEach(k => $('e_' + k).addEventListener('input', drawEdit));
+  ['p_zoom', 'p_x', 'p_y'].forEach(k => $(k).addEventListener('input', () => { photoChanged = true; drawEdit(); }));
+  $('pickPhoto').onclick = () => $('photoFile').click();
+  $('photoFile').onchange = async ev => {
+    const f = ev.target.files[0];
+    ev.target.value = '';
+    if (!f) return;
+    try { editPhoto = await Photos.fromFile(f); } catch (e) { $('e_status').textContent = '이 사진 파일은 열 수 없습니다.'; return; }
+    $('p_zoom').value = 1; $('p_x').value = 0.5; $('p_y').value = 0.3;
+    photoChanged = true; drawEdit();
+  };
+  $('dropPhoto').onclick = () => { editPhoto = null; photoChanged = true; drawEdit(); };
+  $('cancel').onclick = () => $('dlg').close();
+  $('edit').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    $('save').disabled = true;
+    $('e_status').textContent = '저장하는 중…';
+    const entry = readEdit();
+    if (editing) entry.id = editing.id;
+    const r = await Api.call('submit', { entry, asAdmin: true });
+    $('save').disabled = false;
+    if (!r.ok) { $('e_status').textContent = r.error; return; }
+    if (photoChanged) {
+      if (editPhoto) await Photos.set(r.entry.id, editPhoto); else await Photos.remove(r.entry.id);
+    }
+    $('dlg').close();
+    await load();
+  });
+
+  /* ---------- 위쪽 단추들 ---------- */
+  function wire() {
+    $('refresh').onclick = load;
+    $('add').onclick = () => openEdit(null);
+    $('reset').onclick = async () => {
+      const who = (prompt('비밀번호를 잊은 사람의 이름을 적어 주세요.\n그 사람의 가입이 지워져 새 비밀번호로 다시 가입할 수 있습니다. 적어 둔 카드 내용은 그대로 남습니다.') || '').trim();
+      if (!who) return;
+      const r = await Api.call('reset', { who });
+      setStatus(r.ok ? `${who} 님의 비밀번호를 초기화했습니다. 다시 가입하라고 알려 주세요.` : r.error, r.ok ? 'ok' : 'err');
+      if (r.ok) load();
+    };
+    $('bulk').onclick = () => $('bulkFiles').click();
+    $('bulkFiles').onchange = async ev => {
+      const files = [...ev.target.files];
+      ev.target.value = '';
+      let hit = 0; const miss = [];
+      // 긴 이름부터 맞춰 봄 (이름이 겹칠 때 엉뚱한 짝을 막음)
+      const byLen = entries.slice().sort((a, b) => b.name.length - a.name.length);
+      for (const f of files) {
+        const base = f.name.normalize('NFC').replace(/\.[^.]+$/, '');
+        const e = byLen.find(x => x.name && base.includes(x.name.replace(/\s+/g, '')) || base.includes(x.name));
+        if (!e) { miss.push(f.name); continue; }
+        try { await Photos.set(e.id, await Photos.fromFile(f)); hit++; } catch (err) { miss.push(f.name); }
+      }
+      setStatus(`사진 ${hit}장을 넣었습니다.` + (miss.length ? ` 짝을 못 찾은 파일: ${miss.join(', ')}` : ''), miss.length ? 'err' : 'ok');
+      await renderGrid();
+    };
+    $('csv').onclick = () => {
+      const q = s => '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"';
+      const rows = [['이름', '영문 직함', '목표', '실천 1', '실천 2', '실천 3', '고친 때']]
+        .concat(entries.map(e => [e.name, e.title, e.goal, e.i1, e.i2, e.i3, e.updated ? new Date(e.updated).toLocaleString('ko-KR') : '']));
+      download(new Blob(['\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv' }), `일강삼목_${CONFIG.YEAR}_목록.csv`);
+    };
+    $('zip').onclick = async () => {
+      if (!entries.length) return;
+      $('zip').disabled = true;
+      const files = [];
+      for (let i = 0; i < entries.length; i++) {
+        setStatus(`카드 만드는 중… ${i + 1} / ${entries.length}`);
+        const blob = await cardBlob(entries[i]);
+        files.push({ name: fileName(entries[i]), data: new Uint8Array(await blob.arrayBuffer()) });
+      }
+      download(Zip.make(files), `일강삼목카드_${CONFIG.YEAR}.zip`);
+      setStatus(`카드 ${entries.length}장을 한 묶음으로 내려받았습니다.`, 'ok');
+      $('zip').disabled = false;
+    };
+  }
+
+  Gate.open('admin', who => {
+    $('who').textContent = who.name;
+    $('logout').onclick = ev => { ev.preventDefault(); Gate.logout(); };
+    wire(); load();
+  });
+})();
