@@ -3,7 +3,7 @@
 const Api = (() => {
   const demo = !CONFIG.API_URL;
   // 연습 모드에서만 쓰는 값 (실제 관리자 이름과 비밀번호는 구글 시트 쪽에 따로 정합니다)
-  const DEMO = { admins: ['한주아', '이주현', '김진한'], adminPw: 'admin1234' };
+  const DEMO = { admins: ['한주아', '이주현', '김진한'], viewers: ['이주현', '김진한'], adminPw: 'admin1234' };
   const KEY = 'ilgang_demo2', AUTH = 'ilgang_auth';
 
   const auth = () => { try { return JSON.parse(sessionStorage.getItem(AUTH)) || null; } catch (e) { return null; } };
@@ -22,7 +22,7 @@ const Api = (() => {
       db.members[name] = pin; save();
       return { ok: true, role: 'staff', name };
     }
-    const role = isAdminName ? (pin === DEMO.adminPw ? 'admin' : null) : (pin && db.members[name] === pin ? 'staff' : null);
+    const role = isAdminName ? (pin === DEMO.adminPw ? (DEMO.viewers.includes(name) ? 'viewer' : 'admin') : null) : (pin && db.members[name] === pin ? 'staff' : null);
     if (!role) return { ok: false, error: '이름이나 비밀번호가 맞지 않습니다.' };
     const clean = e => ({
       name: String(e.name || '').trim(), title: String(e.title || '').trim(), goal: String(e.goal || '').trim(),
@@ -44,9 +44,9 @@ const Api = (() => {
         return { ok: true, entry: row };
       }
     }
+    if (b.action === 'list' && role !== 'staff') return { ok: true, entries: list, members: Object.keys(db.members) };
     if (role !== 'admin') return { ok: false, error: '관리자만 할 수 있습니다.' };
     switch (b.action) {
-      case 'list': return { ok: true, entries: list, members: Object.keys(db.members) };
       case 'delete': {
         const i = list.findIndex(x => x.id === b.id);
         if (i >= 0) { list.splice(i, 1); save(); }
@@ -79,7 +79,7 @@ const Api = (() => {
   return { call, demo, DEMO, auth, setAuth };
 })();
 
-/* 로그인 문. need 가 'admin' 이면 관리자만 통과. #login 안에 칸을 만들어 넣음 */
+/* 로그인 문. need 가 'admin' 이면 관리자와 보기만 하는 사람만 통과. #login 안에 칸을 만들어 넣음 */
 const Gate = {
   open(need, onOk) {
     const gate = document.getElementById('gate'), app = document.getElementById('app'), box = document.getElementById('login');
@@ -114,7 +114,7 @@ const Gate = {
       msg.textContent = '확인하는 중…';
       const r = await Api.call(action, {}, creds);
       if (!r.ok) { msg.textContent = r.error; return; }
-      if (admin && r.role !== 'admin') { msg.textContent = '관리자만 들어갈 수 있습니다.'; return; }
+      if (admin && r.role === 'staff') { msg.textContent = '관리자만 들어갈 수 있습니다.'; return; }
       Api.setAuth(creds);
       msg.textContent = '';
       enter(r);
@@ -124,7 +124,7 @@ const Gate = {
 
     // 이미 로그인해 둔 경우 바로 들어감
     if (Api.auth()) Api.call('login').then(r => {
-      if (r.ok && (!admin || r.role === 'admin')) enter(r, true);
+      if (r.ok && (!admin || r.role !== 'staff')) enter(r, true);
       else if (!r.ok) Api.setAuth(null);
     });
   },

@@ -89,7 +89,8 @@
     addEventListener('hashchange', view);
     view();
     $('who').textContent = me;
-    $('toAdmin').hidden = who.role !== 'admin';
+    $('toAdmin').hidden = who.role === 'staff';
+    if (who.role === 'viewer') $('toAdmin').textContent = '모든 카드 보기 · ';
     $('logout').onclick = ev => { ev.preventDefault(); Gate.logout(); };
     FIELDS.forEach(k => $(k).addEventListener('input', draw));
     draw();

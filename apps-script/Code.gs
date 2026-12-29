@@ -4,6 +4,7 @@
  *
  * - 직원: 이름 + 본인이 정한 숫자 네 자리로 가입. 본인 카드만 보고 고칩니다.
  * - 관리자: 아래 ADMINS 에 적힌 사람만. 모든 카드를 보고 고칩니다.
+ * - 보기만: ADMINS 가운데 VIEW_ONLY 에도 적힌 사람. 모든 카드를 보고 엑셀로 받을 수만 있습니다.
  *
  * 관리자 비밀번호는 구글 시트 안에서만 바꿔 적습니다.
  * (이 파일을 깃허브에 올릴 때는 비밀번호를 적지 않은 채로 둡니다)
@@ -13,6 +14,7 @@ var ADMINS = {
   '이주현': '여기에_비밀번호',
   '김진한': '여기에_비밀번호'
 };
+var VIEW_ONLY = ['이주현', '김진한'];
 var SHEET_NAME = '일강삼목';
 var MEMBER_SHEET = '회원';
 var ROSTER_SHEET = '명단'; // 이 이름의 시트를 만들고 A열에 직원 이름을 적어 두면, 그 사람들만 가입할 수 있습니다 (없으면 누구나 가입)
@@ -46,7 +48,7 @@ function handle(b) {
   var role = null;
   if (isAdminName) {
     var apw = ADMINS[name];
-    if (apw && apw.indexOf('여기에') !== 0 && pin === apw) role = 'admin';
+    if (apw && apw.indexOf('여기에') !== 0 && pin === apw) role = VIEW_ONLY.indexOf(name) >= 0 ? 'viewer' : 'admin';
   } else if (name && pin) {
     var m = member(name);
     if (m && m.hash === hash(m.salt, pin)) role = 'staff';
@@ -82,9 +84,9 @@ function handle(b) {
     });
   }
 
+  if (b.action === 'list' && (role === 'admin' || role === 'viewer')) return { ok: true, entries: all(), members: members().map(function (x) { return x.name; }) };
   if (role !== 'admin') return { ok: false, error: '관리자만 할 수 있습니다.' };
 
-  if (b.action === 'list') return { ok: true, entries: all(), members: members().map(function (x) { return x.name; }) };
   if (b.action === 'delete') {
     return locked(function () {
       var r = rowOf('id', b.id);

@@ -5,6 +5,7 @@
   document.querySelectorAll('[data-org]').forEach(e => (e.textContent = CONFIG.ORG));
 
   let entries = [], members = [];
+  let canManage = false; // 보기만 하는 사람은 목록과 엑셀 받기만
   const work = document.createElement('canvas'); // 큰 카드를 그리는 보이지 않는 종이
   const FIELDS = ['name', 'title', 'goal', 'i1', 'i2', 'i3'];
   const fileName = e => `일강삼목카드_${e.name.replace(/[\\/:*?"<>|]/g, '')}.png`;
@@ -26,7 +27,7 @@
     await Card.render(work, entryToCard(e), photo);
     canvas.width = work.width / 2; canvas.height = work.height / 2;
     canvas.getContext('2d').drawImage(work, 0, 0, canvas.width, canvas.height);
-    mark.textContent = !photo ? '사진 없음' : photo.cut ? '' : '배경 안 지운 사진';
+    mark.textContent = !canManage ? '' : !photo ? '사진 없음' : photo.cut ? '' : '배경 안 지운 사진';
   }
 
   async function renderGrid() {
@@ -55,7 +56,7 @@
       nameBox.append(mark);
       grid.append(el('div', { className: 'tile' }, canvas,
         el('div', { className: 'meta' }, nameBox, el('span', { textContent: `${e.title || ''} · ${when}` })),
-        el('div', { className: 'actions' }, bEdit, bDown, bDel)));
+        ...(canManage ? [el('div', { className: 'actions' }, bEdit, bDown, bDel)] : [])));
       jobs.push([e, canvas, mark]);
     }
     for (const j of jobs) await paintTile(...j); // 한 장씩 차례로 그림
@@ -177,6 +178,9 @@
 
   Gate.open('admin', who => {
     $('who').textContent = who.name;
+    canManage = who.role === 'admin';
+    document.querySelectorAll('.manage').forEach(n => (n.hidden = !canManage));
+    if (!canManage) { $('heading').textContent = '일강삼목 카드 모두 보기'; $('csv').className = 'primary'; }
     $('logout').onclick = ev => { ev.preventDefault(); Gate.logout(); };
     wire(); load();
   });

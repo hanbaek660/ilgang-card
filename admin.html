@@ -21,20 +21,20 @@
 
 <main id="app" class="wrap" hidden>
   <div class="brand"><a href="index.html#home" title="홈으로"><img src="logo.png" alt="HANBAEK 홈으로"></a><span><span data-year></span> / 一綱三目</span></div>
-  <h1>일강삼목 카드 관리</h1>
+  <h1 id="heading">일강삼목 카드 관리</h1>
   <p class="who"><b id="who"></b> 님 · <a href="index.html">내 카드 쓰기</a> · <a href="#" id="logout">로그아웃</a></p>
   <p class="note"><b>일강삼목(一綱三目)</b>은 하나의 줄기와 세 가지 실천입니다. 벼리(綱) 하나를 들면 그물눈(目)이 따라 펴지듯, 올해의 <b>목표 하나</b>와 그것을 이루는 <b>작은 실천 셋</b>을 카드 한 장에 담습니다.</p>
 
   <div class="bar">
     <span class="count" id="count"></span>
     <button class="ghost" id="refresh">새로 고침</button>
-    <button class="ghost" id="add">직접 추가</button>
-    <button class="ghost" id="bulk">사진 한꺼번에 넣기</button>
-    <button class="ghost" id="reset">비밀번호 초기화</button>
+    <button class="ghost manage" id="add">직접 추가</button>
+    <button class="ghost manage" id="bulk">사진 한꺼번에 넣기</button>
+    <button class="ghost manage" id="reset">비밀번호 초기화</button>
     <button class="ghost" id="csv">목록 엑셀로 받기</button>
-    <button class="primary" id="zip">카드 모두 내려받기</button>
+    <button class="primary manage" id="zip">카드 모두 내려받기</button>
   </div>
-  <p class="tip">사진 한꺼번에 넣기: 파일 이름에 직원 이름이 들어 있으면(예: 홍길동.png) 알아서 짝을 맞춥니다. 배경을 지운(누끼) PNG 를 넣어 주세요. 사진은 인터넷에 올라가지 않고 이 컴퓨터의 브라우저에만 보관됩니다.</p>
+  <p class="tip manage">사진 한꺼번에 넣기: 파일 이름에 직원 이름이 들어 있으면(예: 홍길동.png) 알아서 짝을 맞춥니다. 배경을 지운(누끼) PNG 를 넣어 주세요. 사진은 인터넷에 올라가지 않고 이 컴퓨터의 브라우저에만 보관됩니다.</p>
   <p class="tip" id="waiting"></p>
   <p class="status" id="status" role="status"></p>
   <input type="file" id="bulkFiles" accept="image/*" multiple hidden>
