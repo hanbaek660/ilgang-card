@@ -72,7 +72,7 @@
     setStatus('불러오는 중…');
     const r = await Api.call('list');
     if (!r.ok) return setStatus(r.error, 'err');
-    entries = r.entries.slice().sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+    entries = r.entries.map((e, i) => Object.assign(e, { order: i })).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
     members = r.members || [];
     const done = new Set(entries.filter(e => e.updated).map(e => e.name));
     const waiting = members.filter(n => !done.has(n));
@@ -161,7 +161,14 @@
       setStatus(`사진 ${hit}장을 넣었습니다.` + (miss.length ? ` 짝을 못 찾은 파일: ${miss.join(', ')}` : ''), miss.length ? 'err' : 'ok');
       await renderGrid();
     };
-    $('csv').onclick = () => download(Sheet.make(entries, CONFIG.YEAR), `일강삼목_${CONFIG.YEAR}_목록.xlsx`);
+    $('csv').onclick = async () => {
+      let logo = null;
+      try { const r = await fetch('excel-logo.jpg'); if (r.ok) logo = new Uint8Array(await r.arrayBuffer()); } catch (e) { /* 로고 없이 만듦 */ }
+      const T = Card.tools;
+      const runs = (text, item) => T.parseRuns(text, item ? T.autoItem : null);
+      const list = entries.slice().sort((a, b) => a.order - b.order); // 시트에 적힌 차례 (직급 순)
+      download(Sheet.make(list, CONFIG.YEAR, logo, runs), `한백 임직원 ${CONFIG.YEAR} 일강삼목.xlsx`);
+    };
     $('zip').onclick = async () => {
       if (!entries.length) return;
       $('zip').disabled = true;
