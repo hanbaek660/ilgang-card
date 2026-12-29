@@ -59,10 +59,6 @@ button:disabled { opacity: .5; cursor: default; }
 .preview h2, .bar h2 { font-size: 18px; margin: 0 0 10px; display: flex; justify-content: space-between; align-items: baseline; }
 .preview h2 span { font-size: 12px; letter-spacing: .25em; color: var(--grey); font-weight: 500; }
 canvas.card { width: 100%; height: auto; display: block; box-shadow: 0 6px 24px rgba(0,0,0,.14); background: var(--paper); }
-.example { margin-top: 16px; font-size: 14px; background: var(--dark); color: #fff; padding: 16px 20px; }
-.example b { color: #ff8a94; }
-.example s { color: #aaa; }
-.example p { margin: 4px 0; }
 
 /* 관리 화면 */
 .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 24px 0 8px; }
@@ -104,3 +100,19 @@ dialog .cols { margin-top: 16px; gap: 20px; }
 .brand { gap: 16px; }
 .brand span { white-space: nowrap; }
 @media (max-width: 480px) { .brand { font-size: 12px; letter-spacing: .12em; } .brand img { height: 19px; } h1 { font-size: 26px; } .people h2 { font-size: 21px; } }
+
+/* 작성 화면: 내 카드와 예시 카드가 한 화면에 같이 보이도록 화면 높이에 맞춤 */
+.red { color: #a8323d; }
+.help s { color: #888; }
+.samples { margin-top: 16px; }
+.samples img { display: block; width: 100%; height: auto; box-shadow: 0 6px 24px rgba(0,0,0,.14); }
+.samples h2 span { letter-spacing: 0; }
+.tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+.tabs button { flex: 1; padding: 5px 8px; font-size: 14px; background: transparent; color: var(--ink); border-color: #b9b9b1; font-weight: 500; }
+.tabs button[aria-pressed=true] { background: var(--dark); border-color: var(--dark); color: #fff; font-weight: 700; }
+.ex { display: none; font-size: 14px; color: #555; margin: 0 0 6px; padding: 6px 10px; background: #f0eeec; border-left: 3px solid var(--red); }
+.ex span { font-weight: 700; color: #a8323d; }
+.ex button { padding: 1px 8px; font-size: 12px; background: transparent; color: var(--ink); border-color: #b9b9b1; font-weight: 500; }
+@media (min-width: 901px) { .side { width: min(100%, max(340px, calc((100vh - 170px) / 2 * 1.634))); } }
+@media (max-width: 900px) { .side { display: contents; } .samples { order: -1; margin: 0; min-width: 0; } .ex { display: block; }
+  .side > h2 { margin-bottom: -18px; } }

@@ -39,6 +39,23 @@
     $('people').append(box);
   });
 
+  // 작성 화면의 예시: 이름을 누르면 바뀜
+  function showExample(i) {
+    const p = PEOPLE[i];
+    [...$('tabs').children].forEach((t, k) => t.setAttribute('aria-pressed', k === i));
+    $('exImg').src = $('exLink').href = `examples/${i + 1}.jpg`;
+    $('exImg').alt = p.name + ' 예시 카드 (누르면 크게 보기)';
+    document.querySelectorAll('[data-ex]').forEach(n => {
+      const k = n.dataset.ex, text = k === 'goal' ? p.goal.replace('\n', ' ') : p.items[k];
+      const next = mk('button', '', '다른 예시'); next.type = 'button';
+      next.onclick = () => showExample((i + 1) % PEOPLE.length);
+      n.textContent = '';
+      n.append(mk('span', '', p.name + ' 예시 '), text.replace(/[[\]]/g, ''), ' ', next);
+    });
+  }
+  PEOPLE.forEach((p, i) => { const t = mk('button', '', p.name); t.type = 'button'; t.onclick = () => showExample(i); $('tabs').append(t); });
+  showExample(0);
+
   // 메인 화면의 예시 카드
   Card.render($('sample'), entryToCard(SAMPLE), null);
 

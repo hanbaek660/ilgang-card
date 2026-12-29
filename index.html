@@ -31,7 +31,7 @@
   <section class="people">
     <div class="lab"><i></i><span class="han">目</span> 작성 예시</div>
     <h2>『플러스알파』 네 사람의 일강삼목</h2>
-    <p class="lead">선수들의 이야기를 바탕으로 목표 하나와 세 가지 실천을 한백이 상상해서 적었습니다. <b>실제 한백 직원이 아닌, 작성을 돕기 위한 예시입니다.</b></p>
+    <p class="lead">선수들의 이야기를 바탕으로 목표 하나와 세 가지 실천을 한백이 상상해서 적었습니다. <b>상세 내용은 작성을 돕기 위한 예시입니다.</b></p>
     <div class="pgrid" id="people"></div>
     <p class="tip">한백 추천도서 · 2027. 01</p>
   </section>
@@ -60,14 +60,19 @@
         <label><i></i><span class="han">綱</span> 목표 하나</label>
         <p class="help">한 해 이루고 싶은 목표를 <b>한 문장</b>으로. 문장 끝은 <b>"~한다."</b> 줄을 나누고 싶은 곳에서 Enter 를 누르면 카드에도 그대로 나뉩니다.</p>
         <textarea id="goal" placeholder="기본기가 탄탄한 설계자가 된다." maxlength="60" rows="2" required></textarea>
+        <p class="ex" data-ex="goal"></p>
         <p class="hint" id="goalHint"></p>
       </div>
 
       <div class="field">
         <label><i></i><span class="han">目</span> 실천 셋</label>
         <p class="help">목표를 이루는 작은 실천 3가지. <b>언제, 얼마나, 몇 번</b> 할지 숫자로 적습니다. 40자 안팎이면 카드에 한 줄로 보기 좋게 들어갑니다.</p>
+        <p class="help"><s>✕ 운동하여 체력을 기른다.</s><br>○ <b class="red">월·수·금 오전 7시에 30분씩</b> 운동하여 체력과 집중력을 기른다.</p>
+        <p class="ex" data-ex="0"></p>
         <div class="item"><span class="num">01</span><textarea id="i1" placeholder="월·수·금 오전 7시에 30분씩 운동하여 체력과 집중력을 기른다." maxlength="80" rows="2" required></textarea></div>
+        <p class="ex" data-ex="1"></p>
         <div class="item"><span class="num">02</span><textarea id="i2" placeholder="점심시간에 15분씩 주 3회 독서하여 사고력을 키운다." maxlength="80" rows="2" required></textarea></div>
+        <p class="ex" data-ex="2"></p>
         <div class="item"><span class="num">03</span><textarea id="i3" placeholder="도면 출력 후 2회 이상 검토하여 설계 오류를 줄인다." maxlength="80" rows="2" required></textarea></div>
         <p class="hint" id="itemHint"></p>
       </div>
@@ -79,14 +84,14 @@
       <p class="status" id="status" role="status"></p>
     </form>
 
-    <aside class="preview">
+    <aside class="preview side">
       <h2>내 카드 미리 보기 <span>PREVIEW</span></h2>
       <canvas class="card" id="card" width="2720" height="1664"></canvas>
-      <div class="example">
-        <p><b>언제, 얼마나, 몇 번</b> 실천할지 적어 주세요. 숫자가 들어가면 연말에 돌아보기 쉬워요.</p>
-        <p><s>✕ 운동하여 체력을 기른다.</s></p>
-        <p>○ <b>월·수·금 오전 7시에 30분씩</b> 운동하여 체력과 집중력을 기른다.</p>
-      </div>
+      <section class="samples">
+        <h2>작성 예시 <span>상세 내용은 작성을 돕기 위한 예시입니다.</span></h2>
+        <div class="tabs" id="tabs"></div>
+        <a id="exLink" target="_blank"><img id="exImg" width="1360" height="832" alt=""></a>
+      </section>
     </aside>
   </div>
 </main>
