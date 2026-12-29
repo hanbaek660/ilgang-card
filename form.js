@@ -77,6 +77,17 @@
 
   Gate.open('staff', async who => {
     me = who.name;
+    // 로고를 누르면 홈(#home), 이어서 쓰기를 누르면 작성 화면. 적던 글은 그대로 남음
+    $('backName').textContent = me;
+    $('login').hidden = true; $('back').hidden = false;
+    if (!who.auto) history.replaceState(null, '', '#write');
+    const view = () => {
+      const home = location.hash === '#home';
+      $('gate').hidden = !home; $('app').hidden = home;
+      scrollTo(0, 0);
+    };
+    addEventListener('hashchange', view);
+    view();
     $('who').textContent = me;
     $('toAdmin').hidden = who.role !== 'admin';
     $('logout').onclick = ev => { ev.preventDefault(); Gate.logout(); };

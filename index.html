@@ -13,7 +13,7 @@
 <body>
 
 <section id="gate" class="wrap">
-  <div class="brand"><img src="logo.png" alt="HANBAEK"><span><span data-year></span> / 一綱三目</span></div>
+  <div class="brand"><a href="index.html#home" title="홈으로"><img src="logo.png" alt="HANBAEK 홈으로"></a><span><span data-year></span> / 一綱三目</span></div>
   <h1><span data-year></span> 나의 목표 카드, 일강삼목(一綱三目)</h1>
   <p class="sub">하나의 줄기, 세 가지 실천</p>
   <p class="lead">벼리(綱) 하나를 들면 그물눈(目)이 따라 펴집니다.<br>올해의 <b>목표 하나</b>와, 그것을 이루는 <b>작은 실천 셋</b>을 적습니다.</p>
@@ -25,6 +25,10 @@
     <div class="panel">
       <h2 class="boxtitle">내 카드 쓰러 가기</h2>
       <div id="login"></div>
+      <div id="back" hidden>
+        <p><b id="backName"></b> 님으로 로그인되어 있습니다.</p>
+        <a class="btn" href="#write">내 카드 이어서 쓰기</a>
+      </div>
     </div>
   </div>
 
@@ -38,7 +42,7 @@
 </section>
 
 <main id="app" class="wrap" hidden>
-  <div class="brand"><img src="logo.png" alt="HANBAEK"><span><span data-year></span> / 一綱三目</span></div>
+  <div class="brand"><a href="index.html#home" title="홈으로"><img src="logo.png" alt="HANBAEK 홈으로"></a><span><span data-year></span> / 一綱三目</span></div>
   <h1><span data-year></span> 나의 목표 카드, 일강삼목(一綱三目)</h1>
   <p class="sub">하나의 줄기, 세 가지 실천</p>
   <p class="lead">벼리(綱) 하나를 들면 그물눈(目)이 따라 펴집니다.<br>올해의 <b>목표 하나</b>와, 그것을 이루는 <b>작은 실천 셋</b>을 적습니다.</p>
@@ -75,6 +79,7 @@
         <p class="ex" data-ex="2"></p>
         <div class="item"><span class="num">03</span><textarea id="i3" placeholder="도면 출력 후 2회 이상 검토하여 설계 오류를 줄인다." maxlength="80" rows="2" required></textarea></div>
         <p class="hint" id="itemHint"></p>
+        <p class="help tipred">빨갛게 하고 싶은 글은 <b>[대괄호]</b>로 감싸 주세요. 카드에서 빨간 글씨가 되고 대괄호는 보이지 않습니다.<br>예) <b>[매일 30분씩]</b> 책을 읽는다. → <b class="red">매일 30분씩</b> 책을 읽는다.<br>감싸지 않으면 숫자가 든 앞부분이 저절로 빨개집니다.</p>
       </div>
 
       <div class="actions">

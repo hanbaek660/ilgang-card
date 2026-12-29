@@ -107,7 +107,7 @@ const Gate = {
         : '연습 모드입니다. 아직 저장소가 연결되지 않아 이 컴퓨터에만 저장됩니다. 아무 이름과 숫자 네 자리로 가입해 보세요.',
     }));
 
-    const enter = r => { gate.hidden = true; app.hidden = false; onOk({ name: r.name, role: r.role }); };
+    const enter = (r, auto) => { gate.hidden = true; app.hidden = false; onOk({ name: r.name, role: r.role, auto: !!auto }); };
     const go = async action => {
       const creds = { name: name.value.trim(), pin: pin.value };
       if (!creds.name || !creds.pin) { msg.textContent = '이름과 비밀번호를 적어 주세요.'; return; }
@@ -124,7 +124,7 @@ const Gate = {
 
     // 이미 로그인해 둔 경우 바로 들어감
     if (Api.auth()) Api.call('login').then(r => {
-      if (r.ok && (!admin || r.role === 'admin')) enter(r);
+      if (r.ok && (!admin || r.role === 'admin')) enter(r, true);
       else if (!r.ok) Api.setAuth(null);
     });
   },
