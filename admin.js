@@ -24,9 +24,7 @@
 
   async function paintTile(e, canvas, mark) {
     const photo = await Photos.get(e.id);
-    await Card.render(work, entryToCard(e), photo);
-    canvas.width = work.width / 2; canvas.height = work.height / 2;
-    canvas.getContext('2d').drawImage(work, 0, 0, canvas.width, canvas.height);
+    await Card.show(canvas, entryToCard(e), photo);
     mark.textContent = !canManage ? '' : !photo ? '사진 없음' : photo.cut ? '' : '배경 안 지운 사진';
   }
 
@@ -82,7 +80,7 @@
     clearTimeout(timer);
     timer = setTimeout(() => {
       if (editPhoto) Object.assign(editPhoto, { zoom: +$('p_zoom').value, x: +$('p_x').value, y: +$('p_y').value });
-      Card.render($('e_card'), entryToCard(readEdit()), editPhoto);
+      Card.show($('e_card'), entryToCard(readEdit()), editPhoto);
     }, 80);
   }
   async function openEdit(e) {

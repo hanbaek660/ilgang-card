@@ -113,7 +113,19 @@ dialog .cols { margin-top: 16px; gap: 20px; }
 .ex { display: none; font-size: 14px; color: #555; margin: 0 0 6px; padding: 6px 10px; background: #f0eeec; border-left: 3px solid var(--red); }
 .ex span { font-weight: 700; color: #a8323d; }
 .ex button { padding: 1px 8px; font-size: 12px; background: transparent; color: var(--ink); border-color: #b9b9b1; font-weight: 500; }
-@media (min-width: 901px) { .side { width: min(100%, max(340px, calc((100vh - 170px) / 2 * 1.634))); } }
+.write { max-width: 1440px; }
+.extext { padding: 14px 20px; }
+.extext h3 { font-size: 19px; }
+.extext h3::after { display: none; }
+.extext ol { margin-top: 8px; }
+.extext li { padding: 7px 0; font-size: 16px; line-height: 1.45; }
+.extext a { display: inline-block; margin-top: 8px; font-size: 14px; color: var(--red); }
+@media (max-width: 900px) { .extext { display: none; } }
+@media (min-width: 901px) {
+  #exLink { display: none; }
+  .write .cols { grid-template-columns: minmax(340px, 4fr) minmax(0, 7fr); }
+  .side { width: min(100%, max(560px, calc((100vh - 350px) * 1.634))); }
+}
 @media (max-width: 900px) { .side { display: contents; } .samples { order: -1; margin: 0; min-width: 0; } .ex { display: block; }
   .side > h2 { margin-bottom: -18px; } }
 .tipred { margin: 0 0 16px; }

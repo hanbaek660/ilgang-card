@@ -429,12 +429,16 @@ const Card = (() => {
   }
 
   // data: {name, title, goal, items:[3]}, photo: {img, zoom, x, y} 또는 null
-  async function render(canvas, data, photo) {
+  // onScreen 이면 화면에 보이는 크기에 꼭 맞게 그려 글씨가 또렷함. 아니면 저장용 큰 그림
+  async function render(canvas, data, photo, onScreen) {
     const design = DESIGNS[CONFIG.DESIGN] || basic;
     await ensureFonts([data.name, data.title, data.goal].concat(data.items || []).join(' '));
     const assets = await loadAssets(design);
-    canvas.width = design.width; canvas.height = design.height;
+    const seen = onScreen ? canvas.clientWidth * (window.devicePixelRatio || 1) : 0;
+    const k = seen ? Math.min(1, seen / design.width) : 1;
+    canvas.width = Math.round(design.width * k); canvas.height = Math.round(design.height * k);
     const ctx = canvas.getContext('2d');
+    ctx.scale(k, k);
     design.draw(ctx, data, photo, assets);
     return canvas;
   }
@@ -443,5 +447,5 @@ const Card = (() => {
     return new Promise(res => canvas.toBlob(res, 'image/png'));
   }
 
-  return { render, toBlob, DESIGNS, tools: T, size: () => { const d = DESIGNS[CONFIG.DESIGN] || basic; return { w: d.width, h: d.height }; } };
+  return { render, show: (canvas, data, photo) => render(canvas, data, photo, true), toBlob, DESIGNS, tools: T, size: () => { const d = DESIGNS[CONFIG.DESIGN] || basic; return { w: d.width, h: d.height }; } };
 })();

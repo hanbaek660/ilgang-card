@@ -44,6 +44,14 @@
     const p = PEOPLE[i];
     [...$('tabs').children].forEach((t, k) => t.setAttribute('aria-pressed', k === i));
     $('exImg').src = $('exLink').href = `examples/${i + 1}.jpg`;
+    $('exBig').href = $('exImg').src;
+    $('exGoal').textContent = p.goal.replace('\n', ' ');
+    $('exItems').textContent = '';
+    p.items.forEach(t => {
+      const li = mk('li'), tx = mk('span');
+      Card.tools.parseRuns(t).forEach(r => tx.append(r.hl ? mk('b', '', r.t) : r.t));
+      li.append(tx); $('exItems').append(li);
+    });
     $('exImg').alt = p.name + ' 예시 카드 (누르면 크게 보기)';
     document.querySelectorAll('[data-ex]').forEach(n => {
       const k = n.dataset.ex, text = k === 'goal' ? p.goal.replace('\n', ' ') : p.items[k];
@@ -57,7 +65,9 @@
   showExample(0);
 
   // 메인 화면의 예시 카드
-  Card.render($('sample'), entryToCard(SAMPLE), null);
+  const drawSample = () => Card.show($('sample'), entryToCard(SAMPLE), null);
+  drawSample();
+  addEventListener('resize', () => { if ($('gate').hidden) draw(); else drawSample(); });
 
   let timer;
   function draw() {
@@ -66,7 +76,7 @@
       const v = read();
       // 아직 안 적은 칸은 예시 글로 보여 줌
       const shown = Object.assign({ name: me }, Object.fromEntries(FIELDS.map(k => [k, v[k] || SAMPLE[k]])));
-      Card.render($('card'), entryToCard(shown), null);
+      Card.show($('card'), entryToCard(shown), null);
       $('goalHint').textContent = v.goal && !/다\.?$/.test(v.goal) ? '문장 끝을 "~한다."로 맺어 주세요.' : '';
       const noNum = ['i1', 'i2', 'i3'].filter(k => v[k] && !/\d/.test(v[k])).map(k => k[1]);
       $('itemHint').textContent = noNum.length ? `실천 ${noNum.join(', ')}번에 숫자(언제·얼마나·몇 번)를 넣으면 더 좋아요.` : '';
@@ -84,6 +94,7 @@
     const view = () => {
       const home = location.hash === '#home';
       $('gate').hidden = !home; $('app').hidden = home;
+      if (home) drawSample(); else draw();
       scrollTo(0, 0);
     };
     addEventListener('hashchange', view);
@@ -106,8 +117,8 @@
     }
 
     $('down').onclick = async () => {
-      await Card.render($('card'), entryToCard(read()), null);
-      download(await Card.toBlob($('card')), `일강삼목카드_${me}.png`);
+      const big = await Card.render(document.createElement('canvas'), entryToCard(read()), null);
+      download(await Card.toBlob(big), `일강삼목카드_${me}.png`);
     };
 
     $('form').addEventListener('submit', async ev => {
