@@ -34,12 +34,12 @@
     const grid = $('grid');
     grid.textContent = '';
     $('empty').hidden = entries.length > 0;
-    $('count').textContent = `받은 카드 ${entries.length}명`;
+    $('count').textContent = `카드 ${entries.length}명 · 본인이 보낸 카드 ${entries.filter(e => e.updated).length}명`;
     const jobs = [];
     for (const e of entries) {
       const canvas = el('canvas', { className: 'card' });
       const mark = el('span', { className: 'nophoto' });
-      const when = e.updated ? new Date(e.updated).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+      const when = e.updated ? new Date(e.updated).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '초안 (본인 확인 전)';
       const bEdit = el('button', { className: 'ghost small', textContent: '고치기 · 사진' });
       const bDown = el('button', { className: 'small', textContent: '내려받기' });
       const bDel = el('button', { className: 'ghost small', textContent: '지우기' });
@@ -68,7 +68,7 @@
     if (!r.ok) return setStatus(r.error, 'err');
     entries = r.entries.slice().sort((a, b) => a.name.localeCompare(b.name, 'ko'));
     members = r.members || [];
-    const done = new Set(entries.map(e => e.name));
+    const done = new Set(entries.filter(e => e.updated).map(e => e.name));
     const waiting = members.filter(n => !done.has(n));
     $('waiting').textContent = `가입 ${members.length}명` + (waiting.length ? ` · 가입했지만 아직 안 낸 사람: ${waiting.join(', ')}` : '');
     setStatus('');
@@ -158,7 +158,7 @@
     $('csv').onclick = () => {
       const q = s => '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"';
       const rows = [['이름', '영문 직함', '목표', '실천 1', '실천 2', '실천 3', '고친 때']]
-        .concat(entries.map(e => [e.name, e.title, e.goal, e.i1, e.i2, e.i3, e.updated ? new Date(e.updated).toLocaleString('ko-KR') : '']));
+        .concat(entries.map(e => [e.name, e.title, e.goal, e.i1, e.i2, e.i3, e.updated ? new Date(e.updated).toLocaleString('ko-KR') : '초안']));
       download(new Blob(['\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv' }), `일강삼목_${CONFIG.YEAR}_목록.csv`);
     };
     $('zip').onclick = async () => {

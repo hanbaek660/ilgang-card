@@ -100,7 +100,9 @@
     if (r.ok && r.entry) {
       FIELDS.forEach(k => ($(k).value = r.entry[k] || ''));
       draw();
-      setStatus('전에 보낸 내용입니다. 고친 뒤 다시 보내기를 누르면 바뀝니다.', 'ok');
+      // 고친 때가 비어 있으면 담당자가 미리 채워 둔 초안
+      if (r.entry.updated) setStatus('전에 보낸 내용입니다. 고친 뒤 다시 보내기를 누르면 바뀝니다.', 'ok');
+      else { $('draft').hidden = false; setStatus('아직 보내지 않았습니다. 확인하고 보내기를 눌러 주세요.', 'err'); }
     }
 
     $('down').onclick = async () => {
@@ -114,6 +116,7 @@
       setStatus('보내는 중…');
       const res = await Api.call('submit', { entry: read() });
       $('send').disabled = false;
+      if (res.ok) $('draft').hidden = true;
       if (res.ok) setStatus('보냈습니다. 고맙습니다! 고칠 일이 있으면 다시 들어와 고치고 보내면 됩니다.', 'ok');
       else setStatus(res.error, 'err');
     });
