@@ -57,8 +57,16 @@
         ...(canManage ? [el('div', { className: 'actions' }, bEdit, bDown, bDel)] : [])));
       jobs.push([e, canvas, mark]);
     }
+    painted = jobs;
     for (const j of jobs) await paintTile(...j); // 한 장씩 차례로 그림
   }
+
+  // 창 크기가 바뀌면 카드를 그 크기에 맞춰 다시 또렷하게 그림
+  let painted = [], resizing;
+  addEventListener('resize', () => {
+    clearTimeout(resizing);
+    resizing = setTimeout(async () => { for (const j of painted.slice()) await paintTile(...j); }, 300);
+  });
 
   async function load() {
     setStatus('불러오는 중…');
@@ -153,12 +161,7 @@
       setStatus(`사진 ${hit}장을 넣었습니다.` + (miss.length ? ` 짝을 못 찾은 파일: ${miss.join(', ')}` : ''), miss.length ? 'err' : 'ok');
       await renderGrid();
     };
-    $('csv').onclick = () => {
-      const q = s => '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"';
-      const rows = [['이름', '영문 직함', '목표', '실천 1', '실천 2', '실천 3', '고친 때']]
-        .concat(entries.map(e => [e.name, e.title, e.goal, e.i1, e.i2, e.i3, e.updated ? new Date(e.updated).toLocaleString('ko-KR') : '초안']));
-      download(new Blob(['\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv' }), `일강삼목_${CONFIG.YEAR}_목록.csv`);
-    };
+    $('csv').onclick = () => download(Sheet.make(entries, CONFIG.YEAR), `일강삼목_${CONFIG.YEAR}_목록.xlsx`);
     $('zip').onclick = async () => {
       if (!entries.length) return;
       $('zip').disabled = true;
