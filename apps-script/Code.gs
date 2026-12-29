@@ -4,15 +4,13 @@
  *
  * - 직원: 이름 + 본인이 정한 숫자 네 자리로 가입. 본인 카드만 보고 고칩니다.
  * - 관리자: 아래 ADMINS 에 적힌 사람만. 모든 카드를 보고 고칩니다.
- * - 보기만: ADMINS 가운데 VIEW_ONLY 에도 적힌 사람. 모든 카드를 보고 엑셀로 받을 수만 있습니다.
+ * - 보기만: VIEW_ONLY 에 적힌 사람. 직원처럼 처음에 숫자 네 자리로 가입하고, 모든 카드를 보고 엑셀로 받을 수만 있습니다.
  *
  * 관리자 비밀번호는 구글 시트 안에서만 바꿔 적습니다.
  * (이 파일을 깃허브에 올릴 때는 비밀번호를 적지 않은 채로 둡니다)
  */
 var ADMINS = {
-  '한주아': '여기에_비밀번호',
-  '이주현': '여기에_비밀번호',
-  '김진한': '여기에_비밀번호'
+  '한주아': '여기에_비밀번호'
 };
 var VIEW_ONLY = ['이주현', '김진한'];
 var SHEET_NAME = '일강삼목';
@@ -48,10 +46,10 @@ function handle(b) {
   var role = null;
   if (isAdminName) {
     var apw = ADMINS[name];
-    if (apw && apw.indexOf('여기에') !== 0 && pin === apw) role = VIEW_ONLY.indexOf(name) >= 0 ? 'viewer' : 'admin';
+    if (apw && apw.indexOf('여기에') !== 0 && pin === apw) role = 'admin';
   } else if (name && pin) {
     var m = member(name);
-    if (m && m.hash === hash(m.salt, pin)) role = 'staff';
+    if (m && m.hash === hash(m.salt, pin)) role = memberRole(name);
   }
   if (!role) {
     cache.put(failKey, String(fails + 1), 600);
@@ -117,9 +115,11 @@ function signup(name, pin, isAdminName) {
     if (member(name)) return { ok: false, error: '이미 가입된 이름입니다. 로그인해 주세요.' };
     var salt = Utilities.getUuid();
     memberSheet().appendRow([safe(name), salt, hash(salt, pin), new Date().toISOString()]);
-    return { ok: true, role: 'staff', name: name };
+    return { ok: true, role: memberRole(name), name: name };
   });
 }
+
+function memberRole(name) { return VIEW_ONLY.indexOf(name) >= 0 ? 'viewer' : 'staff'; }
 
 function locked(fn) {
   var lock = LockService.getScriptLock();

@@ -3,7 +3,7 @@
 const Api = (() => {
   const demo = !CONFIG.API_URL;
   // 연습 모드에서만 쓰는 값 (실제 관리자 이름과 비밀번호는 구글 시트 쪽에 따로 정합니다)
-  const DEMO = { admins: ['한주아', '이주현', '김진한'], viewers: ['이주현', '김진한'], adminPw: 'admin1234' };
+  const DEMO = { admins: ['한주아'], viewers: ['이주현', '김진한'], adminPw: 'admin1234' };
   const KEY = 'ilgang_demo2', AUTH = 'ilgang_auth';
 
   const auth = () => { try { return JSON.parse(sessionStorage.getItem(AUTH)) || null; } catch (e) { return null; } };
@@ -20,9 +20,9 @@ const Api = (() => {
       if (isAdminName) return { ok: false, error: '관리자는 가입하지 않고 바로 로그인합니다.' };
       if (db.members[name]) return { ok: false, error: '이미 가입된 이름입니다. 로그인해 주세요.' };
       db.members[name] = pin; save();
-      return { ok: true, role: 'staff', name };
+      return { ok: true, role: DEMO.viewers.includes(name) ? 'viewer' : 'staff', name };
     }
-    const role = isAdminName ? (pin === DEMO.adminPw ? (DEMO.viewers.includes(name) ? 'viewer' : 'admin') : null) : (pin && db.members[name] === pin ? 'staff' : null);
+    const role = isAdminName ? (pin === DEMO.adminPw ? 'admin' : null) : (pin && db.members[name] === pin ? (DEMO.viewers.includes(name) ? 'viewer' : 'staff') : null);
     if (!role) return { ok: false, error: '이름이나 비밀번호가 맞지 않습니다.' };
     const clean = e => ({
       name: String(e.name || '').trim(), title: String(e.title || '').trim(), goal: String(e.goal || '').trim(),
@@ -88,7 +88,7 @@ const Gate = {
     const form = mk('form', { autocomplete: 'off' });
     const name = mk('input', { type: 'text', placeholder: '이름 (예: 홍길동)', maxLength: 20, required: true });
     name.setAttribute('aria-label', '이름');
-    const pin = mk('input', { type: 'password', placeholder: admin ? '관리자 비밀번호' : '비밀번호 (숫자 네 자리)', required: true });
+    const pin = mk('input', { type: 'password', placeholder: admin ? '비밀번호' : '비밀번호 (숫자 네 자리)', required: true });
     pin.setAttribute('aria-label', '비밀번호');
     if (!admin) pin.inputMode = 'numeric';
     const bLogin = mk('button', { className: 'primary', textContent: '로그인' });
@@ -100,6 +100,11 @@ const Gate = {
     form.append(name, pin, row, msg);
     box.append(form);
     if (!admin) box.append(mk('p', { className: 'tip', textContent: '아이디는 본인 이름, 비밀번호는 본인이 정한 숫자 네 자리입니다. 비밀번호를 잊으면 담당자에게 알려 주세요.' }));
+    else {
+      const first = mk('p', { className: 'tip', textContent: '처음 들어오는 분은 ' });
+      first.append(mk('a', { href: 'index.html#home', textContent: '메인 화면' }), '에서 비밀번호를 정해 가입한 뒤 들어오세요.');
+      box.append(first);
+    }
     if (Api.demo) box.append(mk('p', {
       className: 'demo',
       textContent: admin
