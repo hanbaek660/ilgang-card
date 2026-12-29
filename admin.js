@@ -26,7 +26,7 @@
     await Card.render(work, entryToCard(e), photo);
     canvas.width = work.width / 2; canvas.height = work.height / 2;
     canvas.getContext('2d').drawImage(work, 0, 0, canvas.width, canvas.height);
-    mark.textContent = photo ? '' : '사진 없음';
+    mark.textContent = !photo ? '사진 없음' : photo.cut ? '' : '배경 안 지운 사진';
   }
 
   async function renderGrid() {
@@ -107,6 +107,7 @@
     try { editPhoto = await Photos.fromFile(f); } catch (e) { $('e_status').textContent = '이 사진 파일은 열 수 없습니다.'; return; }
     $('p_zoom').value = 1; $('p_x').value = 0.5; $('p_y').value = 0.3;
     photoChanged = true; drawEdit();
+    $('e_status').textContent = editPhoto.cut ? '' : '배경이 남아 있는 사진입니다. 배경을 지운 PNG 를 넣어야 디자인대로 나옵니다.';
   };
   $('dropPhoto').onclick = () => { editPhoto = null; photoChanged = true; drawEdit(); };
   $('cancel').onclick = () => $('dlg').close();

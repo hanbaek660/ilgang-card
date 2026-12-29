@@ -20,11 +20,34 @@ const Photos = (() => {
       t.onerror = () => rej(t.error);
     });
   }
+  // 누끼(배경이 투명한) 사진이면 사람이 있는 자리와 머리 가운데를 찾음. 아니면 null
+  function findPerson(img) {
+    const s = Math.min(1, 400 / Math.max(img.width, img.height));
+    const w = Math.max(1, Math.round(img.width * s)), h = Math.max(1, Math.round(img.height * s));
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, w, h);
+    const a = ctx.getImageData(0, 0, w, h).data;
+    const on = (x, y) => a[(y * w + x) * 4 + 3] > 60;
+    let x0 = w, x1 = -1, y0 = h, y1 = -1, n = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (on(x, y)) {
+      n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    if (!n || n > w * h * 0.97) return null;
+    const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+    let sum = 0, cnt = 0;
+    for (let y = y0; y < y0 + bh * 0.2; y++) for (let x = x0; x <= x1; x++) if (on(x, y)) { sum += x; cnt++; }
+    return { x: x0 / s, y: y0 / s, w: bw / s, h: bh / s, headX: (cnt ? sum / cnt : x0 + bw / 2) / s };
+  }
+  async function open(blob, zoom, x, y) {
+    const img = await createImageBitmap(blob);
+    return { blob, zoom, x, y, img, cut: findPerson(img) };
+  }
   async function get(id) {
     if (cache.has(id)) return cache.get(id);
     const rec = await tx('readonly', s => s.get(id));
     if (!rec) return null;
-    const p = { blob: rec.blob, zoom: rec.zoom, x: rec.x, y: rec.y, img: await createImageBitmap(rec.blob) };
+    const p = await open(rec.blob, rec.zoom, rec.x, rec.y);
     cache.set(id, p);
     return p;
   }
@@ -33,7 +56,7 @@ const Photos = (() => {
     cache.set(id, p);
   }
   async function fromFile(file) {
-    return { blob: file, zoom: 1, x: 0.5, y: 0.3, img: await createImageBitmap(file) };
+    return open(file, 1, 0.5, 0.3);
   }
   async function remove(id) { cache.delete(id); await tx('readwrite', s => s.delete(id)); }
   return { get, set, remove, fromFile };

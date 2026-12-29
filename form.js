@@ -14,6 +14,31 @@
   let me = '';
   const read = () => Object.assign({ name: me }, Object.fromEntries(FIELDS.map(k => [k, $(k).value.trim()])));
 
+  // 메인 화면의 작성 예시 ([대괄호]는 강조)
+  const PEOPLE = [
+    { name: '김연경', title: '배구 · Volleyball', goal: '비교하지 않고\n내 배구에 집중한다.', items: ['[팀 훈련이 끝난 뒤 매일 30분씩] 혼자 리시브 연습을 하여 기본기를 다진다.', '[주 1회] 잘하는 선수의 경기를 보고 배울 점 1가지를 적어 내 것으로 만든다.', '[매일 자기 전 5분 동안] 오늘 나아진 점 1가지를 훈련 일지에 적는다.'] },
+    { name: '이영표', title: '축구 · Football', goal: '노력으로 재능을 이기는\n선수가 된다.', items: ['[월·수·금 새벽 6시에 40분씩] 혼자 드리블과 크로스 연습을 한다.', '[매 경기 후] 내 실수 장면 3개를 다시 보고 고칠 점을 적는다.', '[주 1회 훈련 뒤 10분 동안] 동료와 우리 팀이 더 잘할 방법 1가지를 이야기한다.'] },
+    { name: '김병현', title: '야구 · Baseball', goal: '가장 좋았던\n내 공을 되찾는다.', items: ['[매일 투구 전 5분 동안] 내가 왜 던지는지 한 줄로 적는다.', '[주 3회 50개씩] 던지며 공의 회전수를 기록한다.', '[월 1회] 가장 좋았던 때의 투구 영상과 지금의 투구를 비교한다.'] },
+    { name: '김우진', title: '양궁 · Archery', goal: '지금 내 위치를 인정하고\n다시 올라간다.', items: ['[매일 훈련 후 10분 동안] 오늘의 기록을 숨김없이 적는다.', '[활을 들기 전 매번] 물 한 모금과 심호흡 3번으로 긴장을 받아들인다.', '[주 1회] 후배 1명과 함께 쏘며 서로 배울 점 1가지를 나눈다.'] },
+  ];
+  const mk = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
+  PEOPLE.forEach((p, i) => {
+    const box = mk('article', 'person'), ul = mk('ol');
+    p.items.forEach(t => {
+      const li = mk('li'), tx = mk('span');
+      Card.tools.parseRuns(t).forEach(r => tx.append(r.hl ? mk('b', '', r.t) : r.t));
+      li.append(tx); ul.append(li);
+    });
+    const who = mk('p', 'pname', p.name); who.append(mk('span', '', p.title));
+    const a = mk('a'), img = mk('img'), words = mk('div', 'words');
+    a.href = img.src = `examples/${i + 1}.jpg`; a.target = '_blank';
+    img.alt = p.name + ' 예시 카드 (누르면 크게 보기)'; img.width = 1360; img.height = 832; img.loading = 'lazy';
+    a.append(img);
+    words.append(mk('h3', '', p.goal), ul, who);
+    box.append(a, words);
+    $('people').append(box);
+  });
+
   // 메인 화면의 예시 카드
   Card.render($('sample'), entryToCard(SAMPLE), null);
 

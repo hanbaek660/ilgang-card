@@ -1,7 +1,7 @@
 /* 카드 디자인 파일.
    - 카드 모양(색, 글씨 크기, 자리)은 모두 이 파일 안에만 있습니다.
    - 저장되는 것은 글(이름·직함·목표·실천)뿐이라, 이 파일을 바꾸면 모든 카드가 새 디자인으로 다시 그려집니다.
-   - 색·꾸밈은 THEMES 에서 고치고, 쓸 디자인은 config.js 의 DESIGN 에 이름(흑백/컬러)으로 적습니다. */
+   - 색·꾸밈은 THEMES 에서 고치고, 쓸 디자인은 config.js 의 DESIGN 에 이름(벼리/흑백/컬러)으로 적습니다. */
 const Card = (() => {
   const SANS = '"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif';
   const SERIF = '"Noto Serif KR","Batang",serif';
@@ -24,16 +24,18 @@ const Card = (() => {
     return auto ? auto(text) : [{ t: text, hl: false }];
   }
 
-  // 실천 문장: 숫자가 들어간 마지막 낱말까지를 강조 ("점심시간에 15분씩 주 3회" 까지)
+  // 실천 문장: "언제·얼마나·몇 번" 까지를 강조.
+  // 때·횟수를 나타내는 숫자(30분, 7시, 3회…)를 앞에서부터 이어 잡고, "배울 점 1가지" 같은 뒤쪽 숫자는 뺌
   function autoItem(text) {
     const words = text.split(/\s+/).filter(Boolean);
-    let k = -1;
-    words.forEach((w, i) => { if (/\d/.test(w)) k = i; });
+    const isTime = w => /\d+\s*(초|분|시|회|번|일|주|개월|월|년)/.test(w) || /\d.*씩/.test(w);
+    let k = words.findIndex(isTime);
+    if (k < 0) k = words.findIndex(w => /\d/.test(w));
+    else for (let j = k + 1; j < words.length && j - k <= 3; j++) if (isTime(words[j])) k = j;
     if (k < 0) return [{ t: text, hl: false }];
     while (k + 1 < words.length && /^(이상|이내|이하|정도|동안|마다|씩)[,.]?$/.test(words[k + 1])) k++;
-    const head = words.slice(0, k + 1).join(' ');
+    const runs = [{ t: words.slice(0, k + 1).join(' '), hl: true }];
     const tail = words.slice(k + 1).join(' ');
-    const runs = [{ t: head, hl: true }];
     if (tail) runs.push({ t: ' ' + tail, hl: false });
     return runs;
   }
@@ -280,8 +282,125 @@ const Card = (() => {
     };
   }
 
-  const DESIGNS = { '흑백': makeDesign(THEMES['흑백']), '컬러': makeDesign(THEMES['컬러']) };
-  const basic = DESIGNS['흑백'];
+  /* 벼리 (ALT1, 확정 디자인). 원본은 1360×832 이고 두 배 크기로 그려 인쇄에도 쓸 수 있음.
+     누끼 사진(배경이 투명한 PNG)은 맨 앞에 놓여 오른쪽 칸을 살짝 덮음. 자리 기준은 김연경 카드. */
+  const PERSON = { top: 92, bottom: 832, headX: 235, minW: 440, maxRight: 545 };
+
+  function placePerson(photo) {
+    const b = photo.cut; // {x, y, w, h, headX} — 그림 안에서 사람이 있는 자리
+    const H = PERSON.bottom - PERSON.top;
+    // 허리까지 나온 사진은 키에 맞추고, 전신처럼 길쭉한 사진은 더 크게(아래가 잘리게)
+    const s = Math.min(Math.max(H / b.h, PERSON.minW / b.w), 2 * H / b.h) * (photo.zoom || 1);
+    let left = PERSON.headX - (b.headX - b.x) * s;
+    left -= Math.max(0, left + b.w * s - PERSON.maxRight); // 글자를 덮지 않게 왼쪽으로
+    // 크면 머리 위치를, 작으면 아래쪽을 기준으로
+    const top = b.h * s >= H ? PERSON.top : PERSON.bottom - b.h * s;
+    const dx = ((photo.x == null ? 0.5 : photo.x) - 0.5) * 600;
+    const dy = ((photo.y == null ? 0.3 : photo.y) - 0.3) * 600;
+    return { x: left - b.x * s + dx, y: top - b.y * s + dy, w: photo.img.width * s, h: photo.img.height * s };
+  }
+
+  const byeori = {
+    width: 2720,
+    height: 1664,
+    assets: { logo: 'logo.png' },
+    draw(ctx, d, photo, assets) {
+      const W = 1360, H = 832, PX = 500, X0 = 566, X1 = 1294, SPLIT = 386, MAXW = X1 - X0;
+      const RED = '#b3202f', INK = '#2b2b2e', SUB = '#5a5a5e', HL = '#a8323d';
+      const spacing = v => { if ('letterSpacing' in ctx) ctx.letterSpacing = v + 'px'; };
+      ctx.save();
+      ctx.scale(2, 2);
+      ctx.textBaseline = 'alphabetic';
+
+      // 바탕
+      ctx.fillStyle = '#fbfbfb'; ctx.fillRect(PX, 0, W - PX, SPLIT);
+      ctx.fillStyle = '#ececec'; ctx.fillRect(PX, SPLIT, W - PX, H - SPLIT);
+      ctx.fillStyle = '#e6e6e6'; ctx.fillRect(0, 0, PX, H);
+
+      // 옅은 綱
+      ctx.fillStyle = 'rgba(43,43,46,.05)'; ctx.font = `700 232px ${SERIF}`;
+      ctx.fillText('綱', W - 36 - 232, 332);
+
+      // 로고 · 연도
+      if (assets.logo) ctx.drawImage(assets.logo, X0, 48, 230.1, 34);
+      ctx.font = `700 23px ${SANS}`; ctx.fillStyle = '#77777a';
+      const yr = `${CONFIG.YEAR} / 一綱三目`;
+      T.drawSpaced(ctx, yr, X1 - 5 - T.spacedWidth(ctx, yr, 5.06), 74, 5.06);
+
+      const label = (han, text, y) => {
+        ctx.fillStyle = RED; ctx.fillRect(X0, y - 10, 26, 3);
+        ctx.fillStyle = INK; ctx.font = `700 26px ${SERIF}`; ctx.fillText(han, X0 + 38, y + 2);
+        ctx.fillStyle = SUB; ctx.font = `700 19px ${SANS}`; T.drawSpaced(ctx, text, X0 + 74, y, 3.04);
+      };
+
+      // 목표
+      label('綱', '올해의 목표', 167);
+      const goalText = String(d.goal || '').trim(), manual = /\n/.test(goalText);
+      const gWords = T.toWords(T.parseRuns(goalText, null));
+      let g = 56, gLines = [];
+      for (; g >= 30; g -= 2) {
+        ctx.font = `700 ${g}px ${SANS}`; spacing(-0.02 * g);
+        gLines = T.wrap(ctx, gWords, MAXW);
+        const wide = gLines.some(l => T.lineWidth(ctx, l) > MAXW);
+        if ((gLines.length > (g > 42 ? 2 : 3) || wide) && g > 30) continue;
+        if (!manual && gLines.length <= 2) gLines = T.balance2(ctx, gWords, MAXW) || gLines;
+        break;
+      }
+      gLines.forEach((l, i) => T.drawLine(ctx, l, X0, 189 + g * 1.02 + i * g * 1.28, w => (w.hl ? HL : INK)));
+      spacing(0);
+      ctx.fillStyle = RED; ctx.fillRect(X0, SPLIT - 3, 132, 6);
+
+      // 실천 셋: 모두 한 줄에 들어가도록 글씨를 줄이고, 그래도 길면 그 칸 안에서 두 줄
+      label('目', '세 가지 실천', 449);
+      const TOP = 473, ROW = 67, TX = X0 + 54, TW = X1 - TX;
+      const words = [0, 1, 2].map(i => T.toWords(T.parseRuns(String((d.items || [])[i] || '').replace(/\s*\n\s*/g, ' '), T.autoItem)));
+      const opt = s => ({ font: `500 ${s}px ${SANS}`, hlFont: `700 ${s}px ${SANS}`, size: s });
+      let s = 25;
+      for (; s > 18; s -= 0.5) {
+        ctx.font = `700 ${s}px ${SANS}`;
+        if (words.every(w => T.lineWidth(ctx, w) <= TW)) break;
+      }
+      ctx.fillStyle = '#cfcfcf';
+      for (let i = 0; i <= 3; i++) ctx.fillRect(X0, TOP + i * ROW, MAXW, 1);
+      words.forEach((w, i) => {
+        const mid = TOP + i * ROW + ROW / 2;
+        ctx.fillStyle = '#8d8d8f'; ctx.font = `700 21px ${SERIF}`; ctx.fillText('0' + (i + 1), X0, mid + 11);
+        ctx.font = `700 ${s}px ${SANS}`;
+        const lines = T.wrap(ctx, w, TW), lh = s * 1.32;
+        lines.forEach((l, k) => T.drawLine(ctx, l, TX, mid + 2 + s * 0.36 + (k - (lines.length - 1) / 2) * lh, x => (x.hl ? HL : INK), opt(s)));
+      });
+
+      // 이름 · 직함
+      const name = String(d.name || '').trim(), title = String(d.title || '').trim();
+      ctx.fillStyle = INK; ctx.font = `700 46px ${SANS}`;
+      const gap = name.length <= 4 ? 13.8 : 4;
+      const endX = (name ? T.drawSpaced(ctx, name, X0, 781, gap) : X0) + gap + 26;
+      let ts = 24;
+      for (; ts > 15; ts--) { ctx.font = `400 ${ts}px ${SANS}`; if (endX + ctx.measureText(title).width <= X1) break; }
+      ctx.fillStyle = SUB; ctx.fillText(title, endX, 781);
+
+      // 사진: 맨 마지막에 그려 맨 앞에 놓음
+      if (photo && photo.img && photo.cut) {
+        const p = placePerson(photo);
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(photo.img, p.x, p.y, p.w, p.h);
+      } else if (photo && photo.img) {
+        T.drawPhoto(ctx, Object.assign({}, photo, { zoom: Math.max(1, photo.zoom || 1) }), 0, 0, PX, H);
+      } else {
+        ctx.fillStyle = '#cbcbcb';
+        ctx.beginPath(); ctx.arc(250, 280, 76, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(98, H); ctx.lineTo(98, 538); ctx.arc(250, 538, 152, Math.PI, 0); ctx.lineTo(402, H); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.fillRect(32, 753, 295, 47);
+        ctx.strokeStyle = '#9a9a9a'; ctx.lineWidth = 1; ctx.strokeRect(32.5, 753.5, 294, 46);
+        ctx.fillStyle = INK; ctx.font = `700 19px ${SANS}`; ctx.textAlign = 'center';
+        ctx.fillText('프로필 사진은 담당자가 넣습니다', 179.5, 784); ctx.textAlign = 'left';
+      }
+      ctx.restore();
+    },
+  };
+
+  const DESIGNS = { '벼리': byeori, '흑백': makeDesign(THEMES['흑백']), '컬러': makeDesign(THEMES['컬러']) };
+  const basic = byeori;
 
   /* ---------- 그리기 ---------- */
 
@@ -298,13 +417,25 @@ const Card = (() => {
     } catch (e) { /* 글꼴을 못 받아도 컴퓨터 기본 글꼴로 그림 */ }
   }
 
+  // 디자인에 쓰는 그림(로고)을 한 번만 불러옴
+  const loaded = {};
+  function loadAssets(design) {
+    const list = Object.entries(design.assets || {});
+    return Promise.all(list.map(([k, src]) => (loaded[src] = loaded[src] || new Promise(res => {
+      const img = new Image();
+      img.onload = () => res(img); img.onerror = () => res(null);
+      img.src = src;
+    })).then(img => [k, img]))).then(Object.fromEntries);
+  }
+
   // data: {name, title, goal, items:[3]}, photo: {img, zoom, x, y} 또는 null
   async function render(canvas, data, photo) {
     const design = DESIGNS[CONFIG.DESIGN] || basic;
     await ensureFonts([data.name, data.title, data.goal].concat(data.items || []).join(' '));
+    const assets = await loadAssets(design);
     canvas.width = design.width; canvas.height = design.height;
     const ctx = canvas.getContext('2d');
-    design.draw(ctx, data, photo);
+    design.draw(ctx, data, photo, assets);
     return canvas;
   }
 
