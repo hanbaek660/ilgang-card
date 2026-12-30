@@ -2,9 +2,9 @@
  * 일강삼목 카드 저장소 (구글 시트에 붙여 쓰는 Apps Script)
  * 쓰는 법은 설치안내.md 를 보세요.
  *
- * - 직원: 이름 + 본인이 정한 숫자 네 자리로 가입. 본인 카드만 보고 고칩니다.
+ * - 직원: 비밀번호 없이 이름만으로 들어옴. 카드 시트(또는 '명단' 시트)에 있는 이름만 되고, 그 이름의 카드만 보고 고칩니다.
  * - 관리자: 아래 ADMINS 에 적힌 사람만. 모든 카드를 보고 고칩니다.
- * - 보기만: VIEW_ONLY 에 적힌 사람. 직원처럼 처음에 숫자 네 자리로 가입하고, 본인이 제출한 카드만 모두 보고 엑셀로 받을 수 있습니다.
+ * - 보기만: VIEW_ONLY 에 적힌 사람. 처음에 숫자 네 자리를 정하고 다음부터 그 숫자로 들어옵니다. 본인이 제출한 카드만 모두 보고 엑셀로 받을 수 있습니다.
  *
  * 관리자 비밀번호는 구글 시트 안에서만 바꿔 적습니다.
  * (이 파일을 깃허브에 올릴 때는 비밀번호를 적지 않은 채로 둡니다)
@@ -15,7 +15,7 @@ var ADMINS = {
 var VIEW_ONLY = ['이주현', '김진한'];
 var SHEET_NAME = '일강삼목';
 var MEMBER_SHEET = '회원';
-var ROSTER_SHEET = '명단'; // 이 이름의 시트를 만들고 A열에 직원 이름을 적어 두면, 그 사람들만 가입할 수 있습니다 (없으면 누구나 가입)
+var ROSTER_SHEET = '명단'; // 이 이름의 시트를 만들고 A열에 직원 이름을 적어 두면, 카드가 아직 없는 사람도 들어올 수 있습니다
 var HEAD = ['id', '이름', '영문 직함', '목표', '실천 1', '실천 2', '실천 3', '고친 때'];
 
 function doPost(e) {
@@ -34,9 +34,12 @@ function doGet() {
 
 function handle(b) {
   var name = clip(b.name, 20), pin = String(b.pin == null ? '' : b.pin);
-  var isAdminName = ADMINS.hasOwnProperty(name);
+  var isAdminName = ADMINS.hasOwnProperty(name), isViewer = VIEW_ONLY.indexOf(name) >= 0;
+  if (!name) return { ok: false, error: '이름을 적어 주세요.' };
 
-  if (b.action === 'signup') return signup(name, pin, isAdminName);
+  if (b.action === 'signup' && isViewer) return signup(name, pin);
+  // 비밀번호가 필요한 사람이 이름만 넣었으면 비밀번호 칸을 띄우게 알려 줌 (first: 아직 정하지 않음)
+  if ((isAdminName || isViewer) && !pin) return { ok: false, needPin: true, first: isViewer && !member(name), error: '비밀번호를 적어 주세요.' };
 
   // 여러 번 틀리면 잠깐 막음 (숫자 네 자리를 하나씩 넣어 보는 것을 막기 위함)
   var cache = CacheService.getScriptCache(), failKey = 'fail_' + name;
@@ -47,13 +50,16 @@ function handle(b) {
   if (isAdminName) {
     var apw = ADMINS[name];
     if (apw && apw.indexOf('여기에') !== 0 && pin === apw) role = 'admin';
-  } else if (name && pin) {
+  } else if (isViewer) {
     var m = member(name);
-    if (m && m.hash === hash(m.salt, pin)) role = memberRole(name);
+    if (m && m.hash === hash(m.salt, pin)) role = 'viewer';
+  } else {
+    if (rowOf('name', name) > 0 || rosterNames().indexOf(name) >= 0) role = 'staff';
+    else return { ok: false, error: '명단에 없는 이름입니다. 이름을 다시 확인하거나 담당자에게 알려 주세요.' };
   }
   if (!role) {
     cache.put(failKey, String(fails + 1), 600);
-    return { ok: false, error: '이름이나 비밀번호가 맞지 않습니다.' };
+    return { ok: false, error: '비밀번호가 맞지 않습니다.' };
   }
   if (fails) cache.remove(failKey);
 
@@ -101,27 +107,21 @@ function handle(b) {
       for (var i = 0; i < list.length; i++) {
         if (list[i].name === who) { memberSheet().deleteRow(i + 2); cache.remove('fail_' + who); return { ok: true }; }
       }
-      return { ok: false, error: '그 이름으로 가입한 사람이 없습니다.' };
+      return { ok: false, error: '그 이름으로 정한 비밀번호가 없습니다.' };
     });
   }
   return { ok: false, error: '알 수 없는 요청입니다.' };
 }
 
-function signup(name, pin, isAdminName) {
-  if (!name) return { ok: false, error: '이름을 적어 주세요.' };
+function signup(name, pin) {
   if (!/^\d{4}$/.test(pin)) return { ok: false, error: '비밀번호는 숫자 네 자리로 정해 주세요.' };
-  if (isAdminName) return { ok: false, error: '관리자는 가입하지 않고 바로 로그인합니다.' };
-  var roster = rosterNames();
-  if (roster.length && roster.indexOf(name) < 0) return { ok: false, error: '명단에 없는 이름입니다. 담당자에게 알려 주세요.' };
   return locked(function () {
-    if (member(name)) return { ok: false, error: '이미 가입된 이름입니다. 로그인해 주세요.' };
+    if (member(name)) return { ok: false, error: '이미 비밀번호를 정한 이름입니다. 그 비밀번호로 들어와 주세요.' };
     var salt = Utilities.getUuid();
     memberSheet().appendRow([safe(name), salt, hash(salt, pin), new Date().toISOString()]);
-    return { ok: true, role: memberRole(name), name: name };
+    return { ok: true, role: 'viewer', name: name };
   });
 }
-
-function memberRole(name) { return VIEW_ONLY.indexOf(name) >= 0 ? 'viewer' : 'staff'; }
 
 function locked(fn) {
   var lock = LockService.getScriptLock();

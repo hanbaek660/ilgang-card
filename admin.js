@@ -76,9 +76,8 @@
     if (!r.ok) return setStatus(r.error, 'err');
     entries = r.entries.map((e, i) => Object.assign(e, { order: i })).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
     members = r.members || [];
-    const done = new Set(entries.filter(e => e.updated).map(e => e.name));
-    const waiting = members.filter(n => !done.has(n));
-    $('waiting').textContent = !canManage ? '' : `가입 ${members.length}명` + (waiting.length ? ` · 가입했지만 미제출: ${waiting.join(', ')}` : '');
+    const notYet = entries.filter(e => !e.updated).map(e => e.name);
+    $('waiting').textContent = canManage && notYet.length ? `미제출: ${notYet.join(', ')}` : '';
     setStatus('');
     await renderGrid();
   }
@@ -141,10 +140,10 @@
     $('refresh').onclick = load;
     $('add').onclick = () => openEdit(null);
     $('reset').onclick = async () => {
-      const who = (prompt('비밀번호를 잊은 사람의 이름을 적어 주세요.\n그 사람의 가입이 지워져 새 비밀번호로 다시 가입할 수 있습니다. 적어 둔 카드 내용은 그대로 남습니다.\n\n가입한 사람: ' + (members.join(', ') || '없음')) || '').trim();
+      const who = (prompt('비밀번호를 잊은 사람의 이름을 적어 주세요.\n초기화하면 다음에 들어올 때 새 숫자 네 자리를 정합니다. 카드 내용은 그대로 남습니다.\n\n비밀번호를 정한 사람: ' + (members.join(', ') || '없음')) || '').trim();
       if (!who) return;
       const r = await Api.call('reset', { who });
-      setStatus(r.ok ? `${who} 님의 비밀번호를 초기화했습니다. 메인 화면에서 같은 이름과 새 숫자 네 자리로 '처음이면 가입하기'를 누르라고 알려 주세요.` : r.error, r.ok ? 'ok' : 'err');
+      setStatus(r.ok ? `${who} 님의 비밀번호를 초기화했습니다. 다음에 들어올 때 새 숫자 네 자리를 정하면 됩니다.` : r.error, r.ok ? 'ok' : 'err');
       if (r.ok) load();
     };
     $('bulk').onclick = () => $('bulkFiles').click();
