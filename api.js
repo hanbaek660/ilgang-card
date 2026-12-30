@@ -39,12 +39,13 @@ const Api = (() => {
         if (!e.name) return { ok: false, error: '이름을 적어 주세요.' };
         let row = byAdmin && b.entry.id ? list.find(x => x.id === b.entry.id) : list.find(x => x.name === e.name);
         if (!row) { row = { id: 'd' + Date.now() + Math.floor(Math.random() * 1000) }; list.push(row); }
-        Object.assign(row, e, { updated: new Date().toISOString() });
+        Object.assign(row, e, { updated: byAdmin ? row.updated || '' : new Date().toISOString() });
         save();
         return { ok: true, entry: row };
       }
     }
-    if (b.action === 'list' && role !== 'staff') return { ok: true, entries: list, members: Object.keys(db.members) };
+    if (b.action === 'list' && role === 'viewer') return { ok: true, entries: list.filter(x => x.updated), members: [] };
+    if (b.action === 'list' && role === 'admin') return { ok: true, entries: list, members: Object.keys(db.members) };
     if (role !== 'admin') return { ok: false, error: '관리자만 할 수 있습니다.' };
     switch (b.action) {
       case 'delete': {

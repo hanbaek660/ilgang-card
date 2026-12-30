@@ -4,7 +4,7 @@
  *
  * - 직원: 이름 + 본인이 정한 숫자 네 자리로 가입. 본인 카드만 보고 고칩니다.
  * - 관리자: 아래 ADMINS 에 적힌 사람만. 모든 카드를 보고 고칩니다.
- * - 보기만: VIEW_ONLY 에 적힌 사람. 직원처럼 처음에 숫자 네 자리로 가입하고, 모든 카드를 보고 엑셀로 받을 수만 있습니다.
+ * - 보기만: VIEW_ONLY 에 적힌 사람. 직원처럼 처음에 숫자 네 자리로 가입하고, 본인이 제출한 카드만 모두 보고 엑셀로 받을 수 있습니다.
  *
  * 관리자 비밀번호는 구글 시트 안에서만 바꿔 적습니다.
  * (이 파일을 깃허브에 올릴 때는 비밀번호를 적지 않은 채로 둡니다)
@@ -73,7 +73,8 @@ function handle(b) {
       var sh = sheet();
       var at = byAdmin && e.id ? rowOf('id', e.id) : rowOf('name', row.name);
       var id = at > 0 ? sh.getRange(at, 1).getDisplayValue() : Utilities.getUuid();
-      var now = new Date().toISOString();
+      // 고친 때가 비어 있으면 미제출. 관리자가 고친 것은 제출로 치지 않고 전 상태를 그대로 둠
+      var now = byAdmin ? (at > 0 ? sh.getRange(at, HEAD.length).getDisplayValue() : '') : new Date().toISOString();
       var values = [id, row.name, row.title, row.goal, row.i1, row.i2, row.i3, now].map(safe);
       if (at > 0) sh.getRange(at, 1, 1, HEAD.length).setValues([values]);
       else sh.appendRow(values);
@@ -82,7 +83,8 @@ function handle(b) {
     });
   }
 
-  if (b.action === 'list' && (role === 'admin' || role === 'viewer')) return { ok: true, entries: all(), members: members().map(function (x) { return x.name; }) };
+  if (b.action === 'list' && role === 'viewer') return { ok: true, entries: all().filter(function (x) { return x.updated; }), members: [] };
+  if (b.action === 'list' && role === 'admin') return { ok: true, entries: all(), members: members().map(function (x) { return x.name; }) };
   if (role !== 'admin') return { ok: false, error: '관리자만 할 수 있습니다.' };
 
   if (b.action === 'delete') {
@@ -157,7 +159,7 @@ function rows(sh, width) {
 }
 function all() {
   return rows(sheet(), HEAD.length).map(function (r) {
-    return { id: r[0], name: r[1].trim(), title: r[2].trim(), goal: r[3].trim(), i1: r[4].trim(), i2: r[5].trim(), i3: r[6].trim(), updated: r[7] };
+    return { id: r[0], name: r[1].trim(), title: r[2].trim(), goal: r[3].trim(), i1: r[4].trim(), i2: r[5].trim(), i3: r[6].trim(), updated: r[7].trim() };
   });
 }
 function members() {

@@ -142,3 +142,6 @@ dialog .cols { margin-top: 16px; gap: 20px; }
   .home .panel { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; justify-content: center; padding-top: 10px; padding-bottom: 10px; }
   .home #login form { margin-top: 10px; }
 }
+.tile .meta .state { display: inline-block; margin-left: 8px; padding: 1px 9px; font-size: 14px; font-weight: 700; border: 1px solid var(--dark); }
+.tile .meta .sent { background: var(--dark); color: #fff; }
+.tile .meta .unsent { color: var(--red); border-color: var(--red); }

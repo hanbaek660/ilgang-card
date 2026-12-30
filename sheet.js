@@ -52,7 +52,7 @@ const Sheet = (() => {
       const body = parts.map((p, i) => p.map((x, j) => run((i && !j ? '\n' : '') + x.t, x.hl)).join('')).join('');
       rows.push(`<row r="${r}" ht="${ht}" customHeight="1">${cell('A' + r, 6 + end, [rank(e), e.name].filter(Boolean).join(' '))}` +
         (body ? `<c r="B${r}" s="${7 + end}" t="inlineStr"><is>${body}</is></c>` : blank('B' + r, 7 + end)) +
-        ['C', 'D', 'E'].map(l => blank(l + r, 7 + end)).join('') + (e.updated ? blank('F' + r, 8 + end) : cell('F' + r, 8 + end, '초안')) + '</row>');
+        ['C', 'D', 'E'].map(l => blank(l + r, 7 + end)).join('') + (e.updated ? blank('F' + r, 8 + end) : cell('F' + r, 8 + end, '미제출')) + '</row>');
       merges.push(`B${r}:E${r}`);
     });
 

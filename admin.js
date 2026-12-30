@@ -32,12 +32,13 @@
     const grid = $('grid');
     grid.textContent = '';
     $('empty').hidden = entries.length > 0;
-    $('count').textContent = `카드 ${entries.length}명 · 본인이 보낸 카드 ${entries.filter(e => e.updated).length}명`;
+    const sent = entries.filter(e => e.updated).length;
+    $('count').textContent = canManage ? `제출 ${sent}명 · 미제출 ${entries.length - sent}명` : `제출한 카드 ${sent}명`;
     const jobs = [];
     for (const e of entries) {
       const canvas = el('canvas', { className: 'card' });
       const mark = el('span', { className: 'nophoto' });
-      const when = e.updated ? new Date(e.updated).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '초안 (본인 확인 전)';
+      const when = e.updated ? new Date(e.updated).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
       const bEdit = el('button', { className: 'ghost small', textContent: '고치기 · 사진' });
       const bDown = el('button', { className: 'small', textContent: '내려받기' });
       const bDel = el('button', { className: 'ghost small', textContent: '지우기' });
@@ -51,9 +52,10 @@
         await load();
       };
       const nameBox = el('b', { textContent: e.name });
+      if (canManage) nameBox.append(el('span', { className: 'state ' + (e.updated ? 'sent' : 'unsent'), textContent: e.updated ? '제출' : '미제출' }));
       nameBox.append(mark);
       grid.append(el('div', { className: 'tile' }, canvas,
-        el('div', { className: 'meta' }, nameBox, el('span', { textContent: `${e.title || ''} · ${when}` })),
+        el('div', { className: 'meta' }, nameBox, el('span', { textContent: [e.title, when].filter(Boolean).join(' · ') })),
         ...(canManage ? [el('div', { className: 'actions' }, bEdit, bDown, bDel)] : [])));
       jobs.push([e, canvas, mark]);
     }
@@ -76,7 +78,7 @@
     members = r.members || [];
     const done = new Set(entries.filter(e => e.updated).map(e => e.name));
     const waiting = members.filter(n => !done.has(n));
-    $('waiting').textContent = `가입 ${members.length}명` + (waiting.length ? ` · 가입했지만 아직 안 낸 사람: ${waiting.join(', ')}` : '');
+    $('waiting').textContent = !canManage ? '' : `가입 ${members.length}명` + (waiting.length ? ` · 가입했지만 미제출: ${waiting.join(', ')}` : '');
     setStatus('');
     await renderGrid();
   }

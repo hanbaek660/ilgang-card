@@ -112,8 +112,8 @@
       FIELDS.forEach(k => ($(k).value = r.entry[k] || ''));
       draw();
       // 고친 때가 비어 있으면 담당자가 미리 채워 둔 초안
-      if (r.entry.updated) setStatus('전에 보낸 내용입니다. 고친 뒤 다시 보내기를 누르면 바뀝니다.', 'ok');
-      else { $('draft').hidden = false; setStatus('아직 보내지 않았습니다. 확인하고 보내기를 눌러 주세요.', 'err'); }
+      if (r.entry.updated) setStatus('제출한 내용입니다. 고친 뒤 다시 제출하기를 누르면 바뀝니다.', 'ok');
+      else { $('draft').hidden = false; setStatus('아직 제출하지 않았습니다. 확인하고 제출하기를 눌러 주세요.', 'err'); }
     }
 
     $('down').onclick = async () => {
@@ -124,11 +124,11 @@
     $('form').addEventListener('submit', async ev => {
       ev.preventDefault();
       $('send').disabled = true;
-      setStatus('보내는 중…');
+      setStatus('제출하는 중…');
       const res = await Api.call('submit', { entry: read() });
       $('send').disabled = false;
       if (res.ok) $('draft').hidden = true;
-      if (res.ok) setStatus('보냈습니다. 고맙습니다! 고칠 일이 있으면 다시 들어와 고치고 보내면 됩니다.', 'ok');
+      if (res.ok) setStatus('제출했습니다. 고맙습니다! 고칠 일이 있으면 다시 들어와 고치고 제출하면 됩니다.', 'ok');
       else setStatus(res.error, 'err');
     });
   });
