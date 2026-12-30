@@ -16,7 +16,9 @@ var VIEW_ONLY = ['이주현', '김진한'];
 var SHEET_NAME = '일강삼목';
 var MEMBER_SHEET = '회원';
 var ROSTER_SHEET = '명단'; // 이 이름의 시트를 만들고 A열에 직원 이름을 적어 두면, 카드가 아직 없는 사람도 들어올 수 있습니다
-var HEAD = ['id', '이름', '영문 직함', '목표', '실천 1', '실천 2', '실천 3', '고친 때'];
+var HEAD = ['id', '이름', '영문 직함', '목표', '실천 1', '실천 2', '실천 3', '고친 때', '사진'];
+var PHOTO_SHEET = '사진'; // 직원이 고를 작은 사진 (이름, 2024, 2026)
+var PHOTO_YEARS = ['2024', '2026'];
 
 function doPost(e) {
   var out;
@@ -66,6 +68,9 @@ function handle(b) {
   if (b.action === 'login') return { ok: true, role: role, name: name };
   if (b.action === 'mine') return { ok: true, entry: findBy('name', name) };
 
+  // 본인 사진만 내려줌
+  if (b.action === 'myphotos') return { ok: true, photos: photosOf(name) };
+
   if (b.action === 'submit') {
     var e = b.entry || {};
     var byAdmin = role === 'admin' && b.asAdmin;
@@ -80,11 +85,13 @@ function handle(b) {
       var at = byAdmin && e.id ? rowOf('id', e.id) : rowOf('name', row.name);
       var id = at > 0 ? sh.getRange(at, 1).getDisplayValue() : Utilities.getUuid();
       // 고친 때가 비어 있으면 미제출. 관리자가 고친 것은 제출로 치지 않고 전 상태를 그대로 둠
-      var now = byAdmin ? (at > 0 ? sh.getRange(at, HEAD.length).getDisplayValue() : '') : new Date().toISOString();
-      var values = [id, row.name, row.title, row.goal, row.i1, row.i2, row.i3, now].map(safe);
+      var now = byAdmin ? (at > 0 ? sh.getRange(at, 8).getDisplayValue() : '') : new Date().toISOString();
+      // 사진: 2024 / 2026 / send(메신저로 따로 보냄). 안 보냈으면 전에 고른 것을 그대로 둠
+      var photo = !byAdmin && ['2024', '2026', 'send'].indexOf(e.photo) >= 0 ? e.photo : (at > 0 ? sh.getRange(at, 9).getDisplayValue().trim() : '');
+      var values = [id, row.name, row.title, row.goal, row.i1, row.i2, row.i3, now, photo].map(safe);
       if (at > 0) sh.getRange(at, 1, 1, HEAD.length).setValues([values]);
       else sh.appendRow(values);
-      row.id = id; row.updated = now;
+      row.id = id; row.updated = now; row.photo = photo;
       return { ok: true, entry: row };
     });
   }
@@ -93,6 +100,17 @@ function handle(b) {
   if (b.action === 'list' && role === 'admin') return { ok: true, entries: all(), members: members().map(function (x) { return x.name; }) };
   if (role !== 'admin') return { ok: false, error: '관리자만 할 수 있습니다.' };
 
+  if (b.action === 'setphoto') {
+    var who2 = clip(b.who, 20), col = PHOTO_YEARS.indexOf(String(b.year)) + 2, data = String(b.data || '');
+    if (col < 2 || !/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(data) || data.length > 49000) return { ok: false, error: '사진을 넣을 수 없습니다.' };
+    if (rowOf('name', who2) < 1) return { ok: false, error: '그 이름의 카드가 없습니다.' };
+    return locked(function () {
+      var sh = photoSheet(), at = photoRow(sh, who2);
+      if (at < 1) { sh.appendRow([safe(who2), '', '']); at = sh.getLastRow(); }
+      sh.getRange(at, col).setValue(data);
+      return { ok: true };
+    });
+  }
   if (b.action === 'delete') {
     return locked(function () {
       var r = rowOf('id', b.id);
@@ -147,6 +165,20 @@ function makeSheet(name, head) {
   return sh;
 }
 function sheet() { return makeSheet(SHEET_NAME, HEAD); }
+function photoSheet() { return makeSheet(PHOTO_SHEET, ['이름'].concat(PHOTO_YEARS)); }
+function photoRow(sh, name) {
+  var list = rows(sh, 1);
+  for (var i = 0; i < list.length; i++) if (list[i][0].trim() === name) return i + 2;
+  return 0;
+}
+function photosOf(name) {
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(PHOTO_SHEET), out = {};
+  var at = sh ? photoRow(sh, name) : 0;
+  if (at < 1) return out;
+  var v = sh.getRange(at, 2, 1, PHOTO_YEARS.length).getValues()[0];
+  PHOTO_YEARS.forEach(function (y, i) { if (v[i]) out[y] = String(v[i]); });
+  return out;
+}
 function memberSheet() { return makeSheet(MEMBER_SHEET, ['이름', 'salt', 'hash', '가입한 때']); }
 
 function clip(v, n) { return String(v == null ? '' : v).trim().slice(0, n); }
@@ -159,7 +191,7 @@ function rows(sh, width) {
 }
 function all() {
   return rows(sheet(), HEAD.length).map(function (r) {
-    return { id: r[0], name: r[1].trim(), title: r[2].trim(), goal: r[3].trim(), i1: r[4].trim(), i2: r[5].trim(), i3: r[6].trim(), updated: r[7].trim() };
+    return { id: r[0], name: r[1].trim(), title: r[2].trim(), goal: r[3].trim(), i1: r[4].trim(), i2: r[5].trim(), i3: r[6].trim(), updated: r[7].trim(), photo: r[8].trim() };
   });
 }
 function members() {

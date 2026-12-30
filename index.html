@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261230i">
+<link rel="stylesheet" href="style.css?v=20261230j">
 </head>
 <body>
 
@@ -46,7 +46,7 @@
   <h1><span data-year></span> 나의 목표 카드, 일강삼목(一綱三目)</h1>
   <p class="sub">하나의 줄기, 세 가지 실천</p>
   <p class="lead">벼리(綱) 하나를 들면 그물눈(目)이 따라 펴집니다.<br>올해의 <b>목표 하나</b>와, 그것을 이루는 <b>작은 실천 셋</b>을 적습니다.</p>
-  <p class="note"><b id="who"></b> 님, 아래 내용을 적고 <b>제출하기</b>를 눌러야 제출됩니다. <b>원하는 사진이 있으면 한주아 팀장한테 메신저로 보내주세요.</b> 제출한 뒤에도 언제든 고칠 수 있고, 내 카드는 나와 담당자만 봅니다.</p>
+  <p class="note"><b id="who"></b> 님, 아래 내용을 적고 <b>제출하기</b>를 눌러야 제출됩니다. 카드에 넣을 <b>사진도 골라 주세요.</b> 제출한 뒤에도 언제든 고칠 수 있고, 내 카드는 나와 담당자만 봅니다.</p>
   <p class="who"><a href="admin.html" id="toAdmin" hidden>관리 화면으로 · </a><a href="#" id="logout">로그아웃</a></p>
 
   <div class="cols">
@@ -83,6 +83,13 @@
         <p class="help tipred">빨갛게 하고 싶은 글은 <b>[대괄호]</b>로 감싸 주세요. 카드에서 빨간 글씨가 되고 대괄호는 보이지 않습니다.<br>예) <b>[매일 30분씩]</b> 책을 읽는다. → <b class="red">매일 30분씩</b> 책을 읽는다.<br>감싸지 않으면 숫자가 든 앞부분이 저절로 빨개집니다.</p>
       </div>
 
+      <div class="field">
+        <label><i></i>사진 고르기</label>
+        <p class="help">카드에 넣을 사진을 하나 눌러 주세요. 미리 보기에 바로 나옵니다.</p>
+        <div class="picks" id="picks" role="group" aria-label="사진 고르기"></div>
+        <p class="hint" id="photoHint"></p>
+      </div>
+
       <div class="actions">
         <button class="primary" id="send">제출하기</button>
         <button type="button" class="ghost" id="down">내 카드 그림으로 받기</button>
@@ -112,10 +119,10 @@
   <img id="popImg" width="1360" height="832" alt="예시 카드">
 </dialog>
 
-<script src="config.js?v=20261230i"></script>
-<script src="card-design.js?v=20261230i"></script>
-<script src="api.js?v=20261230i"></script>
-<script src="store.js?v=20261230i"></script>
-<script src="form.js?v=20261230i"></script>
+<script src="config.js?v=20261230j"></script>
+<script src="card-design.js?v=20261230j"></script>
+<script src="api.js?v=20261230j"></script>
+<script src="store.js?v=20261230j"></script>
+<script src="form.js?v=20261230j"></script>
 </body>
 </html>

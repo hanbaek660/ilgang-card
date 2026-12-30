@@ -18,14 +18,15 @@
   }
 
   async function cardBlob(e) {
-    await Card.render(work, entryToCard(e), await Photos.get(e.id));
+    await Card.render(work, entryToCard(e), await Photos.pick(e));
     return Card.toBlob(work);
   }
 
   async function paintTile(e, canvas, mark) {
-    const photo = await Photos.get(e.id);
+    const photo = await Photos.pick(e);
     await Card.show(canvas, entryToCard(e), photo);
-    mark.textContent = !canManage ? '' : !photo ? '사진 없음' : photo.cut ? '' : '배경 안 지운 사진';
+    const chose = { 2024: '2024년 사진', 2026: '2026년 사진', send: '따로 보낸 사진' }[e.photo] || '사진 고르기 전';
+    mark.textContent = !canManage ? '' : !photo ? (e.photo === 'send' ? '메신저로 사진 받을 차례' : '사진 없음') : chose + (photo.cut ? '' : ' · 배경 안 지움');
   }
 
   // 제출자 / 미제출자 / 전체 골라 보기 (보기만 하는 사람은 제출한 카드만 받으므로 늘 전체)
@@ -64,7 +65,7 @@
         if (!confirm(`${e.name} 님의 카드를 지울까요? 되돌릴 수 없습니다.`)) return;
         const r = await Api.call('delete', { id: e.id });
         if (!r.ok) return setStatus(r.error, 'err');
-        await Photos.remove(e.id);
+        for (const k of ['', '#2024', '#2026']) await Photos.remove(e.id + k);
         await load();
       };
       const nameBox = el('b', { textContent: e.name });
@@ -99,7 +100,7 @@
   }
 
   /* ---------- 고치기 창 ---------- */
-  let editing = null, editPhoto = null, photoChanged = false, timer;
+  let editing = null, editKey = '', editPhoto = null, photoChanged = false, timer;
   const readEdit = () => Object.fromEntries(FIELDS.map(k => [k, $('e_' + k).value.trim()]));
   function drawEdit() {
     clearTimeout(timer);
@@ -112,7 +113,8 @@
     editing = e; photoChanged = false;
     $('dlgTitle').textContent = e ? `${e.name} 님 카드 고치기` : '직접 추가';
     FIELDS.forEach(k => ($('e_' + k).value = e ? e[k] || '' : ''));
-    const saved = e ? await Photos.get(e.id) : null;
+    const saved = e ? await Photos.pick(e) : null;
+    editKey = saved ? saved.key : '';
     editPhoto = saved ? Object.assign({}, saved) : null;
     $('p_zoom').value = editPhoto ? editPhoto.zoom || 1 : 1;
     $('p_x').value = editPhoto && editPhoto.x != null ? editPhoto.x : 0.5;
@@ -130,6 +132,7 @@
     if (!f) return;
     try { editPhoto = await Photos.fromFile(f); } catch (e) { $('e_status').textContent = '이 사진 파일은 열 수 없습니다.'; return; }
     $('p_zoom').value = 1; $('p_x').value = 0.5; $('p_y').value = 0.3;
+    editKey = editing ? Photos.slot(editing) : '';
     photoChanged = true; drawEdit();
     $('e_status').textContent = editPhoto.cut ? '' : '배경이 남아 있는 사진입니다. 배경을 지운 PNG 를 넣어야 디자인대로 나옵니다.';
   };
@@ -145,7 +148,8 @@
     $('save').disabled = false;
     if (!r.ok) { $('e_status').textContent = r.error; return; }
     if (photoChanged) {
-      if (editPhoto) await Photos.set(r.entry.id, editPhoto); else await Photos.remove(r.entry.id);
+      const key = editKey || r.entry.id;
+      if (editPhoto) await Photos.set(key, editPhoto); else await Photos.remove(key);
     }
     $('dlg').close();
     await load();
@@ -166,16 +170,34 @@
     $('bulkFiles').onchange = async ev => {
       const files = [...ev.target.files];
       ev.target.value = '';
-      let hit = 0; const miss = [];
+      let hit = 0; const miss = [], up = [];
       // 긴 이름부터 맞춰 봄 (이름이 겹칠 때 엉뚱한 짝을 막음)
       const byLen = entries.slice().sort((a, b) => b.name.length - a.name.length);
       for (const f of files) {
         const base = f.name.normalize('NFC').replace(/\.[^.]+$/, '');
         const e = byLen.find(x => x.name && base.includes(x.name.replace(/\s+/g, '')) || base.includes(x.name));
         if (!e) { miss.push(f.name); continue; }
-        try { await Photos.set(e.id, await Photos.fromFile(f)); hit++; } catch (err) { miss.push(f.name); }
+        // 파일 이름에 2024 나 2026 이 있으면 그 해 사진으로, 없으면 따로 받은 사진으로 넣음
+        const year = (base.match(/2024|2026/) || [''])[0];
+        try {
+          const p = await Photos.fromFile(f);
+          await Photos.set(e.id + (year ? '#' + year : ''), p); hit++;
+          if (year) up.push([e.name, year, p]);
+        } catch (err) { miss.push(f.name); }
       }
-      setStatus(`사진 ${hit}장을 넣었습니다.` + (miss.length ? ` 짝을 못 찾은 파일: ${miss.join(', ')}` : ''), miss.length ? 'err' : 'ok');
+      // 해가 적힌 사진은 직원이 보고 고를 수 있게 작은 사진을 저장소에도 올림
+      let done = 0; const fail = [], queue = up.slice();
+      const worker = async () => {
+        for (let j; (j = queue.shift());) {
+          const [who, year, p] = j, data = await Photos.thumb(p);
+          const r = data ? await Api.call('setphoto', { who, year, data }) : { ok: false };
+          if (!r.ok) fail.push(`${year} ${who}`);
+          setStatus(`직원이 고를 사진 올리는 중… ${++done} / ${up.length}`);
+        }
+      };
+      await Promise.all([worker(), worker(), worker()]);
+      setStatus(`사진 ${hit}장을 넣었습니다.` + (up.length ? ` 그중 ${up.length - fail.length}장은 직원이 고를 수 있습니다.` : '')
+        + (miss.length ? ` 짝을 못 찾은 파일: ${miss.join(', ')}` : '') + (fail.length ? ` 올리지 못한 사진(다시 넣어 주세요): ${fail.join(', ')}` : ''), miss.length || fail.length ? 'err' : 'ok');
       await renderGrid();
     };
     $('csv').onclick = async () => {

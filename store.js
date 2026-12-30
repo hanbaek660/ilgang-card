@@ -58,8 +58,29 @@ const Photos = (() => {
   async function fromFile(file) {
     return open(file, 1, 0.5, 0.3);
   }
+  /* 한 사람의 사진 자리는 셋: 2024년(id#2024), 2026년(id#2026), 따로 받은 사진(id) */
+  async function pick(e) {
+    const order = e.photo === '2024' || e.photo === '2026' ? [e.id + '#' + e.photo] : e.photo === 'send' ? [e.id] : [e.id, e.id + '#2024', e.id + '#2026'];
+    for (const key of order) { const p = await get(key); if (p) return Object.assign(p, { key }); }
+    return null;
+  }
+  // 새 사진을 넣을 자리
+  const slot = e => (e.photo === '2024' || e.photo === '2026' ? e.id + '#' + e.photo : e.id);
+  // 직원이 고를 때 볼 작은 사진. 구글 시트 한 칸(5만 자)에 들어가는 크기로 줄임
+  async function thumb(p) {
+    const b = p.cut || { x: 0, y: 0, w: p.img.width, h: p.img.height };
+    for (const h of [720, 600, 480, 380, 300]) for (const q of [.86, .7]) {
+      const s = Math.min(1, h / b.h), c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(b.w * s)); c.height = Math.max(1, Math.round(b.h * s));
+      const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
+      g.drawImage(p.img, b.x, b.y, b.w, b.h, 0, 0, c.width, c.height);
+      const url = c.toDataURL('image/webp', q);
+      if (url.length < 48000) return url;
+    }
+    return '';
+  }
   async function remove(id) { cache.delete(id); await tx('readwrite', s => s.delete(id)); }
-  return { get, set, remove, fromFile };
+  return { get, set, remove, fromFile, pick, slot, thumb };
 })();
 
 /* 여러 파일을 한 묶음(zip)으로. 압축 없이 담기만 함 */

@@ -27,11 +27,13 @@ const Api = (() => {
     const clean = e => ({
       name: String(e.name || '').trim(), title: String(e.title || '').trim(), goal: String(e.goal || '').trim(),
       i1: String(e.i1 || '').trim(), i2: String(e.i2 || '').trim(), i3: String(e.i3 || '').trim(),
+      ...(['2024', '2026', 'send'].includes(e.photo) ? { photo: e.photo } : {}),
     });
     const list = db.list;
     switch (b.action) {
       case 'login': return { ok: true, role, name };
       case 'mine': return { ok: true, entry: list.find(x => x.name === name) || null };
+      case 'myphotos': return { ok: true, photos: (db.photos || {})[name] || {} };
       case 'submit': {
         const e = clean(b.entry || {});
         const byAdmin = role === 'admin' && b.asAdmin;
@@ -48,6 +50,11 @@ const Api = (() => {
     if (b.action === 'list' && role === 'admin') return { ok: true, entries: list, members: Object.keys(db.members) };
     if (role !== 'admin') return { ok: false, error: '관리자만 할 수 있습니다.' };
     switch (b.action) {
+      case 'setphoto': {
+        db.photos = db.photos || {};
+        (db.photos[b.who] = db.photos[b.who] || {})[b.year] = b.data; save();
+        return { ok: true };
+      }
       case 'delete': {
         const i = list.findIndex(x => x.id === b.id);
         if (i >= 0) { list.splice(i, 1); save(); }
