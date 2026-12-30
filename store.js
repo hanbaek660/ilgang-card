@@ -59,9 +59,9 @@ const Photos = (() => {
   async function fromFile(file) {
     return open(file, 1, 0.5, 0.3);
   }
-  /* 한 사람의 사진 자리는 셋: 2024년(id#2024), 2026년(id#2026), 따로 받은 사진(id) */
+  /* 한 사람의 사진 자리는 셋: 2024년(id#2024), 2026년(id#2026), 따로 받은 사진(id#send). 예전에 넣은 따로 받은 사진은 id 에 있음 */
   async function pick(e) {
-    const order = e.photo === '2024' || e.photo === '2026' ? [e.id + '#' + e.photo] : e.photo === 'send' ? [e.id] : [e.id, e.id + '#2024', e.id + '#2026'];
+    const order = e.photo === '2024' || e.photo === '2026' ? [e.id + '#' + e.photo] : e.photo === 'send' ? [e.id + '#send', e.id] : [e.id, e.id + '#2024', e.id + '#2026'];
     for (const key of order) {
       let p = await get(key);
       // 저장소의 사진이 그 뒤에 바뀌었으면 새로 받음 (못 받으면 가지고 있던 것)

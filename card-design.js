@@ -457,5 +457,12 @@ const Card = (() => {
     return new Promise(res => canvas.toBlob(res, 'image/png'));
   }
 
-  return { render, show: (canvas, data, photo) => render(canvas, data, photo, true), toBlob, DESIGNS, tools: T, size: () => { const d = DESIGNS[CONFIG.DESIGN] || basic; return { w: d.width, h: d.height }; } };
+  // 지금 놓인 크기와 자리 그대로 600×832 비율 그림으로 구움 (다른 컴퓨터에서도 똑같이 보이게)
+  function bake(photo) {
+    const c = document.createElement('canvas'), g = c.getContext('2d'), p = placePerson(photo);
+    c.width = 1200; c.height = 1664; g.imageSmoothingQuality = 'high';
+    g.drawImage(photo.img, p.x * 2, p.y * 2, p.w * 2, p.h * 2);
+    return toBlob(c);
+  }
+  return { bake, render, show: (canvas, data, photo) => render(canvas, data, photo, true), toBlob, DESIGNS, tools: T, size: () => { const d = DESIGNS[CONFIG.DESIGN] || basic; return { w: d.width, h: d.height }; } };
 })();

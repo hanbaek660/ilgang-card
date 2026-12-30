@@ -112,15 +112,15 @@
     box.textContent = '';
     [['2024', '2024년 사진'], ['2026', '2026년 사진'], ['send', '다른 사진 보내기']].forEach(([key, label]) => {
       if (key !== 'send' && !photos[key]) return;
-      const b = mk('button'), pic = mk('span', 'pic');
+      const b = mk('button'), pic = mk('span', 'pic'), ask = key === 'send' && !photos.send;
       b.type = 'button'; b.dataset.pick = key; b.setAttribute('aria-pressed', chosen() === key);
-      if (key === 'send') { pic.className = 'pic words'; pic.textContent = '제출한 뒤 한주아 팀장한테 메신저로 보내주세요'; }
+      if (ask) { pic.className = 'pic words'; pic.textContent = '제출한 뒤 한주아 팀장한테 메신저로 보내주세요'; }
       else { const im = mk('img'); im.src = photos[key].src; im.alt = ''; pic.append(im); }
-      b.append(pic, mk('span', 'cap', label));
+      b.append(pic, mk('span', 'cap', key === 'send' && !ask ? '다른 사진' : label));
       b.onclick = () => { photo = key; drawPicks(); draw(); };
       box.append(b);
     });
-    $('photoHint').textContent = photo === 'send' ? '제출한 뒤 원하는 사진을 한주아 팀장한테 메신저로 보내주세요.' : '';
+    $('photoHint').textContent = photo === 'send' && !photos.send ? '제출한 뒤 원하는 사진을 한주아 팀장한테 메신저로 보내주세요.' : '';
   }
 
   function setStatus(text, cls) { const s = $('status'); s.textContent = text; s.className = 'status ' + (cls || ''); }

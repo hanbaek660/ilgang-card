@@ -65,7 +65,7 @@
         if (!confirm(`${e.name} 님의 카드를 지울까요? 되돌릴 수 없습니다.`)) return;
         const r = await Api.call('delete', { id: e.id });
         if (!r.ok) return setStatus(r.error, 'err');
-        for (const k of ['', '#2024', '#2026']) await Photos.remove(e.id + k);
+        for (const k of ['', '#2024', '#2026', '#send']) await Photos.remove(e.id + k);
         await load();
       };
       const nameBox = el('b', { textContent: e.name });
@@ -168,9 +168,13 @@
     $('e_status').textContent = editPhoto.cut ? '' : '배경이 남아 있는 사진입니다. 배경을 지운 PNG 를 넣어야 디자인대로 나옵니다.';
   };
   $('dropPhoto').onclick = () => {
-    if (editKey.includes('#')) { $('e_status').textContent = '2024·2026 사진은 뺄 수 없습니다. 다른 사진을 골라 주세요.'; return; }
+    if (editKey.includes('#')) { $('e_status').textContent = '올려 둔 사진은 뺄 수 없습니다. 다른 사진을 골라 주세요.'; return; }
     editPhoto = null; photoChanged = true; drawEdit(); };
   $('cancel').onclick = () => $('dlg').close();
+  async function putPhoto(who, year, p) {
+    const data = await Photos.thumb(p), big = await Photos.big(p);
+    return data ? Api.call('setphoto', { who, year, data, big }) : { ok: false };
+  }
   $('edit').addEventListener('submit', async ev => {
     ev.preventDefault();
     $('save').disabled = true;
@@ -183,7 +187,15 @@
     if (!r.ok) { $('e_status').textContent = r.error; return; }
     if (photoChanged) {
       const key = editKey || r.entry.id;
-      if (editPhoto) await Photos.set(key, editPhoto); else await Photos.remove(key);
+      if (!editPhoto) await Photos.remove(key);
+      else if (/#20\d\d$/.test(key)) await Photos.set(key, editPhoto);
+      else {
+        // 따로 받은 사진은 저장소에도 올려 본인과 보기 권한에게도 보이게 함
+        const p = editPhoto.cut ? await Photos.fromFile(await Card.bake(editPhoto)) : editPhoto;
+        await Photos.set(r.entry.id + '#send', p); await Photos.remove(r.entry.id);
+        const up = await putPhoto(r.entry.name, 'send', p);
+        if (!up.ok) { $('e_status').textContent = '글은 저장했지만 사진을 올리지 못했습니다. 저장을 다시 눌러 주세요.'; return; }
+      }
     }
     $('dlg').close();
     await load();
@@ -216,20 +228,19 @@
         const e = byLen.find(x => x.name && base.includes(x.name.replace(/\s+/g, '')) || base.includes(x.name));
         if (!e) { miss.push(f.name); continue; }
         // 파일 이름에 2024 나 2026 이 있으면 그 해 사진으로, 없으면 따로 받은 사진으로 넣음
-        const year = (base.match(/2024|2026/) || [''])[0];
+        const year = (base.match(/2024|2026/) || ['send'])[0];
         try {
           const p = await Photos.fromFile(f);
-          await Photos.set(e.id + (year ? '#' + year : ''), p); hit++;
-          if (year) up.push([e.name, year, p]);
+          await Photos.set(e.id + '#' + year, p); hit++;
+          up.push([e.name, year, p]);
         } catch (err) { miss.push(f.name); }
       }
-      // 해가 적힌 사진은 직원이 보고 고를 수 있게 작은 사진을 저장소에도 올림
+      // 직원이 보고 고를 수 있게 작은 사진을 저장소에도 올림
       let done = 0; const fail = [], queue = up.slice();
       const worker = async () => {
         for (let j; (j = queue.shift());) {
-          const [who, year, p] = j, data = await Photos.thumb(p), big = await Photos.big(p);
-          const r = data ? await Api.call('setphoto', { who, year, data, big }) : { ok: false };
-          if (!r.ok) fail.push(`${year} ${who}`);
+          const [who, year, p] = j, r = await putPhoto(who, year, p);
+          if (!r.ok) fail.push(`${year === 'send' ? '따로 받은 사진' : year} ${who}`);
           setStatus(`직원이 고를 사진 올리는 중… ${++done} / ${up.length}`);
         }
       };
