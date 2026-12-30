@@ -76,17 +76,8 @@
   $('popup').addEventListener('click', () => $('popup').close());
 
   // 메인 화면의 예시 카드
-  // 사진은 이 저장소(공개)에 두지 않고 구글 시트에서 받아 옴. 못 받으면 사람 그림자가 나옴
-  const FACE = { name: '정대봉', year: '2024' };
-  let face = null;
-  const drawSample = () => Card.show($('sample'), entryToCard(SAMPLE), face);
+  const drawSample = () => Card.show($('sample'), entryToCard(SAMPLE), null); // 사진 없이 사람 그림자
   drawSample();
-  Api.call('myphotos', {}, { name: FACE.name }).then(async r => {
-    const src = r.ok && r.photos && r.photos[FACE.year];
-    if (!src) return;
-    face = await Photos.fromFile(await (await fetch(src)).blob());
-    if (!$('gate').hidden) drawSample();
-  }).catch(() => {});
   addEventListener('resize', () => { if ($('gate').hidden) draw(); else drawSample(); });
 
   let timer;
