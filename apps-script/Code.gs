@@ -89,7 +89,7 @@ function handle(b) {
       // 고친 때가 비어 있으면 미제출. 관리자가 고친 것은 제출로 치지 않고 전 상태를 그대로 둠
       var now = byAdmin ? (at > 0 ? sh.getRange(at, 8).getDisplayValue() : '') : new Date().toISOString();
       // 사진: 2024 / 2026 / send(메신저로 따로 보냄). 안 보냈으면 전에 고른 것을 그대로 둠
-      var photo = !byAdmin && ['2024', '2026', 'send'].indexOf(e.photo) >= 0 ? e.photo : (at > 0 ? sh.getRange(at, 9).getDisplayValue().trim() : '');
+      var photo = ['2024', '2026', 'send'].indexOf(e.photo) >= 0 ? e.photo : (at > 0 ? sh.getRange(at, 9).getDisplayValue().trim() : '');
       var values = [id, row.name, row.title, row.goal, row.i1, row.i2, row.i3, now, photo].map(safe);
       if (at > 0) sh.getRange(at, 1, 1, HEAD.length).setValues([values]);
       else sh.appendRow(values);

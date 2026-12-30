@@ -104,7 +104,7 @@
   }
 
   /* ---------- 고치기 창 ---------- */
-  let editing = null, editKey = '', editPhoto = null, photoChanged = false, timer;
+  let editing = null, editKey = '', editPhoto = null, photoChanged = false, editPick = '', timer;
   const readEdit = () => Object.fromEntries(FIELDS.map(k => [k, $('e_' + k).value.trim()]));
   function drawEdit() {
     clearTimeout(timer);
@@ -113,16 +113,41 @@
       Card.show($('e_card'), entryToCard(readEdit()), editPhoto);
     }, 80);
   }
-  async function openEdit(e) {
-    editing = e; photoChanged = false;
-    $('dlgTitle').textContent = e ? `${e.name} 님 카드 고치기` : '직접 추가';
-    FIELDS.forEach(k => ($('e_' + k).value = e ? e[k] || '' : ''));
-    const saved = e ? await Photos.pick(e) : null;
+  function usePhoto(saved) {
     editKey = saved ? saved.key : '';
     editPhoto = saved ? Object.assign({}, saved) : null;
     $('p_zoom').value = editPhoto ? editPhoto.zoom || 1 : 1;
     $('p_x').value = editPhoto && editPhoto.x != null ? editPhoto.x : 0.5;
     $('p_y').value = editPhoto && editPhoto.y != null ? editPhoto.y : 0.3;
+  }
+  // 2024년 · 2026년 · 따로 받은 사진 중에서 고르기. 없는 사진은 나오지 않음
+  async function drawPicks() {
+    const box = $('e_picks'), e = editing;
+    if (!e) { box.textContent = ''; return; }
+    const kinds = [['2024', '2024년 사진'], ['2026', '2026년 사진'], ['send', '따로 받은 사진']];
+    const got = await Promise.all(kinds.map(([k]) => Photos.pick(Object.assign({}, e, { photo: k }))));
+    if (editing !== e) return;
+    box.textContent = '';
+    const now = editKey.includes('#') ? editKey.split('#')[1] : editPhoto ? 'send' : '';
+    kinds.forEach(([k, label], i) => {
+      const p = got[i];
+      if (!p) return;
+      const c = el('canvas', { width: 300, height: 260 }), g = c.getContext('2d');
+      const s = Math.min(300 / p.img.width, 260 / p.img.height), w = p.img.width * s, h = p.img.height * s;
+      g.imageSmoothingQuality = 'high'; g.drawImage(p.img, (300 - w) / 2, 260 - h, w, h);
+      const b = el('button', { type: 'button' }, el('span', { className: 'pic' }, c), el('span', { className: 'cap', textContent: label }));
+      b.dataset.pick = k; b.setAttribute('aria-pressed', now === k);
+      b.onclick = () => { editPick = k; photoChanged = false; usePhoto(p); $('e_status').textContent = ''; drawPicks(); drawEdit(); };
+      box.append(b);
+    });
+  }
+  async function openEdit(e) {
+    editing = e; photoChanged = false; editPick = '';
+    $('dlgTitle').textContent = e ? `${e.name} 님 카드 고치기` : '직접 추가';
+    FIELDS.forEach(k => ($('e_' + k).value = e ? e[k] || '' : ''));
+    usePhoto(e ? await Photos.pick(e) : null);
+    $('e_picks').textContent = '';
+    drawPicks();
     $('e_status').textContent = '';
     $('dlg').showModal();
     drawEdit();
@@ -136,11 +161,15 @@
     if (!f) return;
     try { editPhoto = await Photos.fromFile(f); } catch (e) { $('e_status').textContent = '이 사진 파일은 열 수 없습니다.'; return; }
     $('p_zoom').value = 1; $('p_x').value = 0.5; $('p_y').value = 0.3;
-    editKey = editing ? Photos.slot(editing) : '';
+    // 새로 넣은 사진은 따로 받은 사진 자리에 둠 (2024·2026 사진은 그대로)
+    editKey = editing ? editing.id : ''; editPick = 'send';
+    document.querySelectorAll('#e_picks button').forEach(b => b.setAttribute('aria-pressed', false));
     photoChanged = true; drawEdit();
     $('e_status').textContent = editPhoto.cut ? '' : '배경이 남아 있는 사진입니다. 배경을 지운 PNG 를 넣어야 디자인대로 나옵니다.';
   };
-  $('dropPhoto').onclick = () => { editPhoto = null; photoChanged = true; drawEdit(); };
+  $('dropPhoto').onclick = () => {
+    if (editKey.includes('#')) { $('e_status').textContent = '2024·2026 사진은 뺄 수 없습니다. 다른 사진을 골라 주세요.'; return; }
+    editPhoto = null; photoChanged = true; drawEdit(); };
   $('cancel').onclick = () => $('dlg').close();
   $('edit').addEventListener('submit', async ev => {
     ev.preventDefault();
@@ -148,6 +177,7 @@
     $('e_status').textContent = '저장하는 중…';
     const entry = readEdit();
     if (editing) entry.id = editing.id;
+    if (editPick) entry.photo = editPick;
     const r = await Api.call('submit', { entry, asAdmin: true });
     $('save').disabled = false;
     if (!r.ok) { $('e_status').textContent = r.error; return; }

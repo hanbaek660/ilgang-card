@@ -61,7 +61,7 @@ const Photos = (() => {
   }
   /* 한 사람의 사진 자리는 셋: 2024년(id#2024), 2026년(id#2026), 따로 받은 사진(id) */
   async function pick(e) {
-    const order = e.photo === '2024' || e.photo === '2026' ? [e.id + '#' + e.photo] : e.photo === 'send' ? [e.id] : [e.id, e.id + '#2026', e.id + '#2024'];
+    const order = e.photo === '2024' || e.photo === '2026' ? [e.id + '#' + e.photo] : e.photo === 'send' ? [e.id] : [e.id, e.id + '#2024', e.id + '#2026'];
     for (const key of order) {
       const p = await get(key) || await fromServer(e, key);
       if (p) return Object.assign(p, { key });
