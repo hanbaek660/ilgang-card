@@ -48,12 +48,12 @@ const Photos = (() => {
     if (cache.has(id)) return cache.get(id);
     const rec = await tx('readonly', s => s.get(id));
     if (!rec) return null;
-    const p = await open(rec.blob, rec.zoom, rec.x, rec.y);
+    const p = Object.assign(await open(rec.blob, rec.zoom, rec.x, rec.y), { ver: rec.ver });
     cache.set(id, p);
     return p;
   }
   async function set(id, p) {
-    await tx('readwrite', s => s.put({ blob: p.blob, zoom: p.zoom, x: p.x, y: p.y }, id));
+    await tx('readwrite', s => s.put({ blob: p.blob, zoom: p.zoom, x: p.x, y: p.y, ver: p.ver }, id));
     cache.set(id, p);
   }
   async function fromFile(file) {
@@ -63,12 +63,17 @@ const Photos = (() => {
   async function pick(e) {
     const order = e.photo === '2024' || e.photo === '2026' ? [e.id + '#' + e.photo] : e.photo === 'send' ? [e.id] : [e.id, e.id + '#2024', e.id + '#2026'];
     for (const key of order) {
-      const p = await get(key) || await fromServer(e, key);
+      let p = await get(key);
+      // 저장소의 사진이 그 뒤에 바뀌었으면 새로 받음 (못 받으면 가지고 있던 것)
+      if (!p || stale(e, key, p)) p = await fromServer(e, key) || p;
       if (p) return Object.assign(p, { key });
     }
     return null;
   }
-  // 이 컴퓨터에 없는 해별 사진은 저장소에서 받아 와 이 브라우저에 둠 (관리자만 받을 수 있음)
+  // 이 컴퓨터에 없는 해별 사진은 저장소에서 받아 와 이 브라우저에 둠 (관리자와 보기 권한만 받을 수 있음)
+  let vers = null;
+  const verOf = (e, key) => vers && vers[e.name + '#' + key.split('#')[1]];
+  const stale = (e, key, p) => { const v = key.includes('#') ? verOf(e, key) : undefined; return Photos.remote && v != null && p.ver !== v; };
   const asked = new Map();
   function fromServer(e, key) {
     const year = key.split('#')[1];
@@ -78,12 +83,13 @@ const Photos = (() => {
       if (!r.ok) { asked.delete(key); return null; }
       if (!r.data) return null;
       const p = await fromFile(await (await fetch(r.data)).blob());
+      p.ver = verOf(e, key);
       await set(key, p);
       return p;
     })().catch(() => null));
     return asked.get(key);
   }
-  const recheck = () => asked.clear(); // 목록을 새로 받을 때 다시 물어봄
+  const recheck = v => { asked.clear(); vers = v || null; }; // 목록을 새로 받을 때 다시 물어봄
   // 새 사진을 넣을 자리
   const slot = e => (e.photo === '2024' || e.photo === '2026' ? e.id + '#' + e.photo : e.id);
   // 직원이 고를 때 볼 작은 사진. 구글 시트 한 칸(5만 자)에 들어가는 크기로 줄임

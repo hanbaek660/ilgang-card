@@ -98,15 +98,18 @@ function handle(b) {
     });
   }
 
-  if (b.action === 'list' && role === 'viewer') return { ok: true, entries: all().filter(function (x) { return x.updated; }), members: [] };
-  if (b.action === 'list' && role === 'admin') return { ok: true, entries: all(), members: members().map(function (x) { return x.name; }) };
-  if (role !== 'admin') return { ok: false, error: '관리자만 할 수 있습니다.' };
-
-  if (b.action === 'bigphoto') {
-    var key = clip(b.who, 20) + '#' + clip(b.year, 4), bs = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(BIG_SHEET);
+  if (b.action === 'list' && role === 'viewer') return { ok: true, entries: all().filter(function (x) { return x.updated; }), members: [], photoVers: photoVers() };
+  if (b.action === 'list' && role === 'admin') return { ok: true, entries: all(), members: members().map(function (x) { return x.name; }), photoVers: photoVers() };
+  // 카드에 넣을 큰 사진: 관리자는 모두, 보기만 하는 사람은 제출한 카드의 것만
+  if (b.action === 'bigphoto' && (role === 'admin' || role === 'viewer')) {
+    var pw = clip(b.who, 20), pr = role === 'admin' ? 0 : rowOf('name', pw);
+    if (role === 'viewer' && (pr < 1 || !sheet().getRange(pr, 8).getDisplayValue())) return { ok: false, error: '제출한 카드의 사진만 볼 수 있습니다.' };
+    var key = pw + '#' + clip(b.year, 4), bs = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(BIG_SHEET);
     var br = bs ? photoRow(bs, key) : 0;
     return { ok: true, data: br > 0 ? bs.getRange(br, 2, 1, BIG_PARTS).getValues()[0].join('') : '' };
   }
+  if (role !== 'admin') return { ok: false, error: '관리자만 할 수 있습니다.' };
+
   if (b.action === 'setphoto') {
     var who2 = clip(b.who, 20), col = PHOTO_YEARS.indexOf(String(b.year)) + 2, data = String(b.data || ''), big = String(b.big || '');
     if (big && (!/^data:image\/(webp|png|jpeg);base64,/.test(big) || /[^A-Za-z0-9+\/=]/.test(big.slice(big.indexOf(',') + 1)) || big.length > 49000 * BIG_PARTS)) return { ok: false, error: '큰 사진을 넣을 수 없습니다.' };
@@ -121,6 +124,7 @@ function handle(b) {
         for (var i = 0; i < BIG_PARTS; i++) parts.push(safe(big.slice(i * 49000, (i + 1) * 49000)));
         if (br < 1) br = bs.getLastRow() + 1;
         bs.getRange(br, 1, 1, BIG_PARTS + 1).setValues([[safe(key)].concat(parts)]);
+        bs.getRange(br, BIG_PARTS + 2).setValue('v' + Date.now()); // 바뀐 때 (다른 컴퓨터가 옛 사진을 새로 받게)
       }
       return { ok: true };
     });
@@ -180,6 +184,13 @@ function makeSheet(name, head) {
 }
 function sheet() { return makeSheet(SHEET_NAME, HEAD); }
 function photoSheet() { return makeSheet(PHOTO_SHEET, ['이름'].concat(PHOTO_YEARS)); }
+function photoVers() {
+  var bs = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(BIG_SHEET), n = bs ? bs.getLastRow() - 1 : 0, out = {};
+  if (n < 1) return out;
+  var k = bs.getRange(2, 1, n, 1).getDisplayValues(), v = bs.getRange(2, BIG_PARTS + 2, n, 1).getDisplayValues();
+  for (var i = 0; i < n; i++) out[k[i][0]] = v[i][0];
+  return out;
+}
 function photoRow(sh, name) {
   var list = rows(sh, 1);
   for (var i = 0; i < list.length; i++) if (list[i][0].trim() === name) return i + 2;

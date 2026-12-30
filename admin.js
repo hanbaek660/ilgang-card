@@ -92,9 +92,9 @@
 
   async function load() {
     setStatus('불러오는 중…');
-    Photos.recheck();
     const r = await Api.call('list');
     if (!r.ok) return setStatus(r.error, 'err');
+    Photos.recheck(r.photoVers);
     entries = r.entries.map((e, i) => Object.assign(e, { order: i })).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
     members = r.members || [];
     const notYet = entries.filter(e => !e.updated).map(e => e.name);
@@ -263,7 +263,8 @@
 
   Gate.open('admin', who => {
     $('who').textContent = who.name;
-    canManage = Photos.remote = who.role === 'admin';
+    canManage = who.role === 'admin';
+    Photos.remote = true; // 보기만 하는 사람도 카드에 사진이 보여야 함
     document.querySelectorAll('.manage').forEach(n => (n.hidden = !canManage));
     if (!canManage) { $('heading').textContent = '일강삼목 카드 모두 보기'; $('csv').className = 'primary'; }
     $('logout').onclick = ev => { ev.preventDefault(); Gate.logout(); };
