@@ -97,7 +97,7 @@ const Gate = {
     const msg = mk('p', { className: 'msg' });
     form.append(name, pin, row, msg);
     box.append(form);
-    if (!admin) box.append(mk('p', { className: 'tip', textContent: '본인 이름을 적고 들어가기를 누르세요. 비밀번호는 없습니다.' }));
+    if (!admin) box.append(mk('p', { className: 'tip', textContent: '본인 이름을 적고 들어가기를 누르세요.' }));
     if (Api.demo) box.append(mk('p', { className: 'demo', textContent: `연습 모드입니다. 이 컴퓨터에만 저장됩니다. 관리자(${Api.DEMO.admins.join(', ')}) 연습용 비밀번호는 ${Api.DEMO.adminPw} 입니다.` }));
 
     let first = false; // 처음 비밀번호를 정하는 중인지
