@@ -125,9 +125,12 @@ dialog .cols { margin-top: 16px; gap: 20px; }
 @media (max-width: 900px) { .extext { display: none; } }
 @media (min-width: 901px) {
   #exLink { display: none; }
-  /* 화면이 커지면 미리 보기도 같이 커져 좌우 여백이 같음. 화면보다 길어지면 그 안에서 굴려 봄 */
+  /* 화면이 커지면 미리 보기도 같이 커져 좌우 여백이 같음. 내려도 내 카드는 그 자리에 붙어 있고, 자리가 모자라면 작성 예시만 굴러감 */
   .write .cols { grid-template-columns: minmax(340px, 1fr) clamp(50%, calc((100vh - 370px) * 1.634), 62%); }
-  .side { scrollbar-width: none; max-height: calc(100vh - 16px); overflow-y: auto; top: 8px; margin: 0 -10px -24px; padding: 0 10px 24px; }
+  .write { padding-bottom: 8px; }
+  .side { display: flex; flex-direction: column; max-height: calc(100vh - 16px); top: 8px; }
+  .side > h2, .side > canvas.card { flex: none; }
+  .side .samples { flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
 }
 @media (max-width: 900px) { .side { display: contents; } .samples { order: -1; margin: 0; min-width: 0; } .ex { display: block; }
   .side > h2 { margin-bottom: -18px; } }
