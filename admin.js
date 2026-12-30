@@ -28,14 +28,30 @@
     mark.textContent = !canManage ? '' : !photo ? '사진 없음' : photo.cut ? '' : '배경 안 지운 사진';
   }
 
+  // 제출자 / 미제출자 / 전체 골라 보기 (보기만 하는 사람은 제출한 카드만 받으므로 늘 전체)
+  let show = 'sent', turn = 0;
+  const PICK = { sent: e => e.updated, unsent: e => !e.updated, all: () => true };
+  const LABEL = { sent: '제출자', unsent: '미제출자', all: '전체 보기' };
+  const EMPTY = { sent: '아직 제출한 사람이 없습니다.', unsent: '모두 제출했습니다.', all: '아직 카드가 없습니다.' };
+  const buttons = [...document.querySelectorAll('#filter button')];
+  buttons.forEach(b => (b.onclick = () => { show = b.dataset.show; renderGrid(); }));
+
   async function renderGrid() {
+    const mine = ++turn; // 그리는 도중에 다른 버튼을 누르면 앞의 것은 멈춤
+    const kind = canManage ? show : 'all';
+    const list = entries.filter(PICK[kind]);
+    buttons.forEach(b => {
+      b.textContent = `${LABEL[b.dataset.show]} ${entries.filter(PICK[b.dataset.show]).length}`;
+      b.setAttribute('aria-pressed', b.dataset.show === show);
+    });
     const grid = $('grid');
     grid.textContent = '';
-    $('empty').hidden = entries.length > 0;
+    $('empty').textContent = canManage ? EMPTY[kind] : '아직 제출한 카드가 없습니다.';
+    $('empty').hidden = list.length > 0;
     const sent = entries.filter(e => e.updated).length;
     $('count').textContent = canManage ? `제출 ${sent}명 · 미제출 ${entries.length - sent}명` : `제출한 카드 ${sent}명`;
     const jobs = [];
-    for (const e of entries) {
+    for (const e of list) {
       const canvas = el('canvas', { className: 'card' });
       const mark = el('span', { className: 'nophoto' });
       const when = e.updated ? new Date(e.updated).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
@@ -60,7 +76,7 @@
       jobs.push([e, canvas, mark]);
     }
     painted = jobs;
-    for (const j of jobs) await paintTile(...j); // 한 장씩 차례로 그림
+    for (const j of jobs) { if (mine !== turn) return; await paintTile(...j); } // 한 장씩 차례로 그림
   }
 
   // 창 크기가 바뀌면 카드를 그 크기에 맞춰 다시 또렷하게 그림
