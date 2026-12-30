@@ -31,7 +31,7 @@
     });
     const who = mk('p', 'pname', p.name); who.append(mk('span', '', p.title));
     const a = mk('a'), img = mk('img'), words = mk('div', 'words');
-    a.href = img.src = `examples/${i + 1}.jpg`; a.target = '_blank';
+    a.href = img.src = `examples/${i + 1}.jpg`; a.className = 'pop';
     img.alt = p.name + ' 예시 카드 (누르면 크게 보기)'; img.width = 1360; img.height = 832; img.loading = 'lazy';
     a.append(img);
     words.append(mk('h3', '', p.goal), ul, who);
@@ -63,6 +63,16 @@
   }
   PEOPLE.forEach((p, i) => { const t = mk('button', '', p.name); t.type = 'button'; t.onclick = () => showExample(i); $('tabs').append(t); });
   showExample(0);
+
+  // 예시 카드 크게 보기: 새 창 대신 그 자리에 팝업 (닫기, 바깥, 그림을 누르거나 Esc 로 닫힘)
+  document.addEventListener('click', ev => {
+    const a = ev.target.closest('a.pop');
+    if (!a) return;
+    ev.preventDefault();
+    $('popImg').src = a.href;
+    $('popup').showModal();
+  });
+  $('popup').addEventListener('click', () => $('popup').close());
 
   // 메인 화면의 예시 카드
   const drawSample = () => Card.show($('sample'), entryToCard(SAMPLE), null);

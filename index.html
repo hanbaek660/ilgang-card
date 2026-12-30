@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261230c">
+<link rel="stylesheet" href="style.css?v=20261230d">
 </head>
 <body>
 
@@ -99,18 +99,23 @@
         <div class="person extext">
           <h3 id="exGoal"></h3>
           <ol id="exItems"></ol>
-          <a id="exBig" target="_blank">카드 모양으로 크게 보기</a>
+          <a id="exBig" class="pop">카드 모양으로 크게 보기</a>
         </div>
-        <a id="exLink" target="_blank"><img id="exImg" width="1360" height="832" alt=""></a>
+        <a id="exLink" class="pop"><img id="exImg" width="1360" height="832" alt=""></a>
       </section>
     </aside>
   </div>
 </main>
 
-<script src="config.js?v=20261230c"></script>
-<script src="card-design.js?v=20261230c"></script>
-<script src="api.js?v=20261230c"></script>
-<script src="store.js?v=20261230c"></script>
-<script src="form.js?v=20261230c"></script>
+<dialog id="popup" aria-label="예시 카드 크게 보기">
+  <button type="button" id="popClose">닫기 ✕</button>
+  <img id="popImg" width="1360" height="832" alt="예시 카드">
+</dialog>
+
+<script src="config.js?v=20261230d"></script>
+<script src="card-design.js?v=20261230d"></script>
+<script src="api.js?v=20261230d"></script>
+<script src="store.js?v=20261230d"></script>
+<script src="form.js?v=20261230d"></script>
 </body>
 </html>
