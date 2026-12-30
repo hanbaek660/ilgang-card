@@ -394,10 +394,10 @@ const Card = (() => {
         ctx.beginPath(); ctx.arc(250, 280, 76, 0, Math.PI * 2); ctx.fill();
         ctx.beginPath(); ctx.moveTo(98, H); ctx.lineTo(98, 538); ctx.arc(250, 538, 152, Math.PI, 0); ctx.lineTo(402, H); ctx.closePath(); ctx.fill();
         // 사진 안내 (사진을 넣으면 사라짐)
-        ctx.fillStyle = '#fff'; ctx.fillRect(22, 668, PX - 44, 138);
-        ctx.strokeStyle = '#9a9a9a'; ctx.lineWidth = 1; ctx.strokeRect(22.5, 668.5, PX - 45, 137);
+        ctx.fillStyle = '#fff'; ctx.fillRect(22, 700, PX - 44, 104);
+        ctx.strokeStyle = '#9a9a9a'; ctx.lineWidth = 1; ctx.strokeRect(22.5, 700.5, PX - 45, 103);
         ctx.fillStyle = INK; ctx.font = `700 25px ${SANS}`; ctx.textAlign = 'center';
-        ['원하는 사진이 있으면', '한주아 팀장한테 메신저로 보내주세요.', '얼굴이 나오지 않아도 괜찮습니다.'].forEach((t, i) => ctx.fillText(t, PX / 2, 708 + i * 39, PX - 64));
+        ['원하는 사진이 있으면', '한주아 팀장한테 메신저로 보내주세요.'].forEach((t, i) => ctx.fillText(t, PX / 2, 742 + i * 39, PX - 64));
         ctx.textAlign = 'left';
       }
       ctx.restore();
