@@ -163,7 +163,7 @@
       drawPicks(); draw();
       // 고친 때가 비어 있으면 담당자가 미리 채워 둔 초안
       if (r.entry.updated) setStatus('제출한 내용입니다. 고친 뒤 다시 제출하기를 누르면 바뀝니다.', 'ok');
-      else { $('draft').hidden = false; setStatus('아직 제출하지 않았습니다. 확인하고 제출하기를 눌러 주세요.', 'err'); }
+      else { $('draft').hidden = !(r.entry.goal || r.entry.i1); setStatus('아직 제출하지 않았습니다. 확인하고 제출하기를 눌러 주세요.', 'err'); }
     }
 
     $('down').onclick = async () => {
