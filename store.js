@@ -37,7 +37,8 @@ const Photos = (() => {
     const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
     let sum = 0, cnt = 0;
     for (let y = y0; y < y0 + bh * 0.2; y++) for (let x = x0; x <= x1; x++) if (on(x, y)) { sum += x; cnt++; }
-    return { x: x0 / s, y: y0 / s, w: bw / s, h: bh / s, headX: (cnt ? sum / cnt : x0 + bw / 2) / s };
+    const fixed = Math.abs(img.width / img.height - 600 / 832) < 0.003; // 카드 자리에 미리 맞춰 둔 사진
+    return { fixed, x: x0 / s, y: y0 / s, w: bw / s, h: bh / s, headX: (cnt ? sum / cnt : x0 + bw / 2) / s };
   }
   async function open(blob, zoom, x, y) {
     const img = await createImageBitmap(blob);
@@ -60,7 +61,7 @@ const Photos = (() => {
   }
   /* 한 사람의 사진 자리는 셋: 2024년(id#2024), 2026년(id#2026), 따로 받은 사진(id) */
   async function pick(e) {
-    const order = e.photo === '2024' || e.photo === '2026' ? [e.id + '#' + e.photo] : e.photo === 'send' ? [e.id] : [e.id, e.id + '#2024', e.id + '#2026'];
+    const order = e.photo === '2024' || e.photo === '2026' ? [e.id + '#' + e.photo] : e.photo === 'send' ? [e.id] : [e.id, e.id + '#2026', e.id + '#2024'];
     for (const key of order) {
       const p = await get(key) || await fromServer(e, key);
       if (p) return Object.assign(p, { key });
@@ -90,7 +91,7 @@ const Photos = (() => {
   // 카드를 만들 큰 사진 (카드 속 사람 키 1480 에 맞춤)
   async function big(p) { return shrink(p, [1480, 1200, 1000], [.92, .85, .75], 380000); }
   function shrink(p, heights, qs, max) {
-    const b = p.cut || { x: 0, y: 0, w: p.img.width, h: p.img.height };
+    const b = (p.cut && !p.cut.fixed && p.cut) || { x: 0, y: 0, w: p.img.width, h: p.img.height };
     for (const h of heights) for (const q of qs) {
       const s = Math.min(1, h / b.h), c = document.createElement('canvas');
       c.width = Math.max(1, Math.round(b.w * s)); c.height = Math.max(1, Math.round(b.h * s));

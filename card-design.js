@@ -284,10 +284,15 @@ const Card = (() => {
 
   /* 벼리 (ALT1, 확정 디자인). 원본은 1360×832 이고 두 배 크기로 그려 인쇄에도 쓸 수 있음.
      누끼 사진(배경이 투명한 PNG)은 맨 앞에 놓여 오른쪽 칸을 살짝 덮음. 자리 기준은 김연경 카드. */
-  const PERSON = { top: 92, bottom: 832, midX: 260, minW: 440, minLeft: 20, maxRight: 545 };
+  const PERSON = { top: 92, bottom: 832, midX: 245, minW: 440, minLeft: -30, maxRight: 530 };
 
   function placePerson(photo) {
     const b = photo.cut; // {x, y, w, h, headX} — 그림 안에서 사람이 있는 자리
+    // 카드 왼쪽 600×832 자리에 미리 맞춰 둔 사진(얼굴 크기를 똑같이 맞춘 것)은 그대로 놓음
+    if (b.fixed) {
+      const z = photo.zoom || 1, w = 600 * z, h = 832 * z;
+      return { x: 250 - 250 * z + ((photo.x == null ? 0.5 : photo.x) - 0.5) * 600, y: 832 - h + ((photo.y == null ? 0.3 : photo.y) - 0.3) * 600, w, h };
+    }
     const H = PERSON.bottom - PERSON.top;
     // 허리까지 나온 사진은 키에 맞추고, 전신처럼 길쭉한 사진은 더 크게(아래가 잘리게)
     const s = Math.min(Math.max(H / b.h, PERSON.minW / b.w), 2 * H / b.h) * (photo.zoom || 1);

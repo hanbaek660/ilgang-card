@@ -25,7 +25,7 @@
   async function paintTile(e, canvas, mark) {
     const photo = await Photos.pick(e);
     await Card.show(canvas, entryToCard(e), photo);
-    const chose = { 2024: '2024년 사진', 2026: '2026년 사진', send: '따로 보낸 사진' }[e.photo] || '사진 고르기 전';
+    const chose = { 2024: '2024년 사진', 2026: '2026년 사진', send: '따로 보낸 사진' }[e.photo] || (photo && /#\d+$/.test(photo.key) ? photo.key.slice(-4) + '년 사진 (기본)' : '따로 넣은 사진');
     mark.textContent = !canManage ? '' : !photo ? (e.photo === 'send' ? '메신저로 사진 받을 차례' : '사진 없음') : chose + (photo.cut ? '' : ' · 배경 안 지움');
   }
 

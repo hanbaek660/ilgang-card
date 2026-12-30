@@ -13,7 +13,7 @@
   const FIELDS = ['title', 'goal', 'i1', 'i2', 'i3'];
   let me = '';
   let photo = '', photos = {}; // 고른 사진('2024' | '2026' | 'send')과 내 사진들
-  const read = () => Object.assign({ name: me, photo }, Object.fromEntries(FIELDS.map(k => [k, $(k).value.trim()])));
+  const read = () => Object.assign({ name: me, photo: chosen() }, Object.fromEntries(FIELDS.map(k => [k, $(k).value.trim()])));
 
   // 메인 화면의 작성 예시 ([대괄호]는 강조)
   const PEOPLE = [
@@ -87,12 +87,15 @@
       const v = read();
       // 아직 안 적은 칸은 예시 글로 보여 줌
       const shown = Object.assign({ name: me }, Object.fromEntries(FIELDS.map(k => [k, v[k] || SAMPLE[k]])));
-      Card.show($('card'), entryToCard(shown), photos[photo] || null);
+      Card.show($('card'), entryToCard(shown), photos[chosen()] || null);
       $('goalHint').textContent = v.goal && !/다\.?$/.test(v.goal) ? '문장 끝을 "~한다."로 맺어 주세요.' : '';
       const noNum = ['i1', 'i2', 'i3'].filter(k => v[k] && !/\d/.test(v[k])).map(k => k[1]);
       $('itemHint').textContent = noNum.length ? `실천 ${noNum.join(', ')}번에 숫자(언제·얼마나·몇 번)를 넣으면 더 좋아요.` : '';
     }, 150);
   }
+
+  // 아직 고르지 않았으면 2026년 사진(없으면 2024년)이 기본
+  const chosen = () => photo || (photos['2026'] ? '2026' : photos['2024'] ? '2024' : '');
 
   // 사진 고르기: 2024년, 2026년, 다른 사진 보내기. 없는 해의 사진은 나오지 않음
   function drawPicks() {
@@ -101,7 +104,7 @@
     [['2024', '2024년 사진'], ['2026', '2026년 사진'], ['send', '다른 사진 보내기']].forEach(([key, label]) => {
       if (key !== 'send' && !photos[key]) return;
       const b = mk('button'), pic = mk('span', 'pic');
-      b.type = 'button'; b.dataset.pick = key; b.setAttribute('aria-pressed', photo === key);
+      b.type = 'button'; b.dataset.pick = key; b.setAttribute('aria-pressed', chosen() === key);
       if (key === 'send') { pic.className = 'pic words'; pic.textContent = '제출한 뒤 한주아 팀장한테 메신저로 보내주세요'; }
       else { const im = mk('img'); im.src = photos[key].src; im.alt = ''; pic.append(im); }
       b.append(pic, mk('span', 'cap', label));
@@ -155,17 +158,12 @@
     }
 
     $('down').onclick = async () => {
-      const big = await Card.render(document.createElement('canvas'), entryToCard(read()), photos[photo] || null);
+      const big = await Card.render(document.createElement('canvas'), entryToCard(read()), photos[chosen()] || null);
       download(await Card.toBlob(big), `일강삼목카드_${me}.png`);
     };
 
     $('form').addEventListener('submit', async ev => {
       ev.preventDefault();
-      if (!photo) {
-        $('photoHint').textContent = '사진을 하나 골라 주세요.';
-        setStatus('아직 제출되지 않았습니다. 사진을 하나 고른 뒤 다시 제출하기를 눌러 주세요.', 'err');
-        return;
-      }
       $('send').disabled = true;
       setStatus('제출하는 중…');
       const res = await Api.call('submit', { entry: read() });
