@@ -169,7 +169,7 @@
       const res = await Api.call('submit', { entry: read() });
       $('send').disabled = false;
       if (res.ok) $('draft').hidden = true;
-      if (res.ok) setStatus('제출했습니다. 고맙습니다! ' + (photo === 'send' ? '이제 원하는 사진을 한주아 팀장한테 메신저로 보내주세요. ' : '') + '고칠 일이 있으면 다시 들어와 고치고 제출하면 됩니다.', 'ok');
+      if (res.ok) setStatus('제출했습니다. 고맙습니다! ' + (photo === 'send' && !photos.send ? '이제 원하는 사진을 한주아 팀장한테 메신저로 보내주세요. ' : '') + '고칠 일이 있으면 다시 들어와 고치고 제출하면 됩니다.', 'ok');
       else setStatus(res.error, 'err');
     });
   });
