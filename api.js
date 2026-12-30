@@ -89,8 +89,8 @@ const Gate = {
     const form = mk('form', { autocomplete: 'off' });
     const name = mk('input', { type: 'text', placeholder: '이름 (예: 홍길동)', maxLength: 20, required: true });
     name.setAttribute('aria-label', '이름');
-    // 비밀번호 칸은 비밀번호가 필요한 사람이 이름을 넣었을 때만 나타남
-    const pin = mk('input', { type: 'password', placeholder: '비밀번호', hidden: true });
+    // 관리 화면은 비밀번호 칸을 처음부터 보여 주고, 메인 화면은 비밀번호가 필요한 사람이 이름을 넣었을 때만 보여 줌
+    const pin = mk('input', { type: 'password', placeholder: '비밀번호', hidden: !admin });
     pin.setAttribute('aria-label', '비밀번호');
     const row = mk('div', { className: 'actions' });
     row.append(mk('button', { className: 'primary', textContent: '들어가기' }));
@@ -101,7 +101,7 @@ const Gate = {
     if (Api.demo) box.append(mk('p', { className: 'demo', textContent: `연습 모드입니다. 이 컴퓨터에만 저장됩니다. 관리자(${Api.DEMO.admins.join(', ')}) 연습용 비밀번호는 ${Api.DEMO.adminPw} 입니다.` }));
 
     let first = false; // 처음 비밀번호를 정하는 중인지
-    const hidePin = () => { pin.hidden = true; pin.value = ''; first = false; };
+    const hidePin = () => { first = false; pin.placeholder = '비밀번호'; if (!admin) { pin.hidden = true; pin.value = ''; } };
     name.addEventListener('input', () => { hidePin(); msg.textContent = ''; });
     const enter = (r, auto) => { gate.hidden = true; app.hidden = false; onOk({ name: r.name, role: r.role, auto: !!auto }); };
     form.addEventListener('submit', async ev => {
@@ -109,7 +109,12 @@ const Gate = {
       const creds = { name: name.value.trim(), pin: pin.value };
       if (!creds.name) { msg.textContent = '이름을 적어 주세요.'; return; }
       msg.textContent = '확인하는 중…';
-      const r = await Api.call(first && creds.pin ? 'signup' : 'login', {}, creds);
+      let r = await Api.call(first && creds.pin ? 'signup' : 'login', {}, creds);
+      // 아직 비밀번호를 정하지 않은 사람이 비밀번호까지 적었으면, 틀렸다고 하지 않고 정하도록 안내
+      if (admin && !first && creds.pin && !r.ok && !r.needPin) {
+        const again = await Api.call('login', {}, { name: creds.name });
+        if (again.needPin && again.first) { r = again; pin.value = ''; }
+      }
       if (r.needPin) {
         first = !!r.first;
         pin.hidden = false;
