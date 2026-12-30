@@ -1,4 +1,4 @@
-/* 사진은 서버로 보내지 않고 이 브라우저 안에만 둡니다 */
+/* 사진은 이 브라우저에 두고, 해별 사진(2024·2026)만 팀장 구글 시트에도 둡니다 */
 const Photos = (() => {
   let dbp;
   const cache = new Map();
@@ -61,26 +61,48 @@ const Photos = (() => {
   /* 한 사람의 사진 자리는 셋: 2024년(id#2024), 2026년(id#2026), 따로 받은 사진(id) */
   async function pick(e) {
     const order = e.photo === '2024' || e.photo === '2026' ? [e.id + '#' + e.photo] : e.photo === 'send' ? [e.id] : [e.id, e.id + '#2024', e.id + '#2026'];
-    for (const key of order) { const p = await get(key); if (p) return Object.assign(p, { key }); }
+    for (const key of order) {
+      const p = await get(key) || await fromServer(e, key);
+      if (p) return Object.assign(p, { key });
+    }
     return null;
   }
+  // 이 컴퓨터에 없는 해별 사진은 저장소에서 받아 와 이 브라우저에 둠 (관리자만 받을 수 있음)
+  const asked = new Map();
+  function fromServer(e, key) {
+    const year = key.split('#')[1];
+    if (!year || !Photos.remote) return null;
+    if (!asked.has(key)) asked.set(key, (async () => {
+      const r = await Api.call('bigphoto', { who: e.name, year });
+      if (!r.ok) { asked.delete(key); return null; }
+      if (!r.data) return null;
+      const p = await fromFile(await (await fetch(r.data)).blob());
+      await set(key, p);
+      return p;
+    })().catch(() => null));
+    return asked.get(key);
+  }
+  const recheck = () => asked.clear(); // 목록을 새로 받을 때 다시 물어봄
   // 새 사진을 넣을 자리
   const slot = e => (e.photo === '2024' || e.photo === '2026' ? e.id + '#' + e.photo : e.id);
   // 직원이 고를 때 볼 작은 사진. 구글 시트 한 칸(5만 자)에 들어가는 크기로 줄임
-  async function thumb(p) {
+  async function thumb(p) { return shrink(p, [720, 600, 480, 380, 300], [.86, .7], 48000); }
+  // 카드를 만들 큰 사진 (카드 속 사람 키 1480 에 맞춤)
+  async function big(p) { return shrink(p, [1480, 1200, 1000], [.92, .85, .75], 380000); }
+  function shrink(p, heights, qs, max) {
     const b = p.cut || { x: 0, y: 0, w: p.img.width, h: p.img.height };
-    for (const h of [720, 600, 480, 380, 300]) for (const q of [.86, .7]) {
+    for (const h of heights) for (const q of qs) {
       const s = Math.min(1, h / b.h), c = document.createElement('canvas');
       c.width = Math.max(1, Math.round(b.w * s)); c.height = Math.max(1, Math.round(b.h * s));
       const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
       g.drawImage(p.img, b.x, b.y, b.w, b.h, 0, 0, c.width, c.height);
       const url = c.toDataURL('image/webp', q);
-      if (url.length < 48000) return url;
+      if (url.length < max) return url;
     }
     return '';
   }
   async function remove(id) { cache.delete(id); await tx('readwrite', s => s.delete(id)); }
-  return { get, set, remove, fromFile, pick, slot, thumb };
+  return { get, set, remove, fromFile, pick, slot, thumb, big, recheck, remote: false };
 })();
 
 /* 여러 파일을 한 묶음(zip)으로. 압축 없이 담기만 함 */
@@ -91,6 +113,17 @@ const Zip = (() => {
     return t;
   })();
   function crc32(u8) { let c = 0xffffffff; for (let i = 0; i < u8.length; i++) c = table[(c ^ u8[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+  // 압축하지 않은 묶음 파일(zip)에서 파일들을 꺼냄
+  async function open(file) {
+    const u = new Uint8Array(await file.arrayBuffer()), v = new DataView(u.buffer), out = [];
+    for (let p = 0; p + 30 <= u.length && v.getUint32(p, true) === 0x04034b50;) {
+      const size = v.getUint32(p + 18, true), nl = v.getUint16(p + 26, true), at = p + 30 + nl + v.getUint16(p + 28, true);
+      if (v.getUint16(p + 8, true) !== 0) throw new Error('압축된 묶음은 열 수 없음');
+      out.push(new File([u.slice(at, at + size)], new TextDecoder().decode(u.slice(p + 30, p + 30 + nl))));
+      p = at + size;
+    }
+    return out;
+  }
   // files: [{name, data: Uint8Array}]
   function make(files) {
     const enc = new TextEncoder(), parts = [], central = [];
@@ -114,7 +147,7 @@ const Zip = (() => {
     e.setUint32(12, csize, true); e.setUint32(16, offset, true);
     return new Blob(parts.concat(central, [new Uint8Array(e.buffer)]), { type: 'application/zip' });
   }
-  return { make };
+  return { make, open };
 })();
 
 function download(blob, name) {

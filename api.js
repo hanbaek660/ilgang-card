@@ -55,6 +55,10 @@ const Api = (() => {
         (db.photos[b.who] = db.photos[b.who] || {})[b.year] = b.data; save();
         return { ok: true };
       }
+      case 'bigphoto': return { ok: true, data: ((db.photos || {})[b.who] || {})[b.year] || '' };
+      case 'noop': {
+        return { ok: true };
+      }
       case 'delete': {
         const i = list.findIndex(x => x.id === b.id);
         if (i >= 0) { list.splice(i, 1); save(); }

@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261230j">
+<link rel="stylesheet" href="style.css?v=20261230k">
 </head>
 <body>
 
@@ -34,10 +34,10 @@
     <button class="ghost" id="csv">목록 엑셀로 받기</button>
     <button class="primary manage" id="zip">카드 모두 내려받기</button>
   </div>
-  <p class="tip manage">사진 한꺼번에 넣기: 파일 이름에 직원 이름이 들어 있으면(예: 홍길동.png) 알아서 짝을 맞춥니다. 배경을 지운(누끼) PNG 를 넣어 주세요. 사진은 인터넷에 올라가지 않고 이 컴퓨터의 브라우저에만 보관됩니다.</p>
+  <p class="tip manage">사진 한꺼번에 넣기: 파일 이름에 직원 이름이 들어 있으면(예: 홍길동.png) 알아서 짝을 맞춥니다. 배경을 지운(누끼) PNG 를 넣어 주세요. 파일 이름에 2024나 2026이 있으면(예: 2024_홍길동.png) 직원이 고를 수 있게 팀장님 구글 시트에도 저장됩니다. 여러 장을 묶은 zip 파일도 됩니다. 해가 없는 사진은 이 브라우저에만 보관됩니다.</p>
   <p class="tip" id="waiting"></p>
   <p class="status" id="status" role="status"></p>
-  <input type="file" id="bulkFiles" accept="image/*" multiple hidden>
+  <input type="file" id="bulkFiles" accept="image/*,.zip" multiple hidden>
 
   <div class="tabs filter manage" id="filter">
     <button type="button" data-show="sent">제출자</button>
@@ -92,11 +92,11 @@
   </form>
 </dialog>
 
-<script src="config.js?v=20261230j"></script>
-<script src="card-design.js?v=20261230j"></script>
-<script src="api.js?v=20261230j"></script>
-<script src="store.js?v=20261230j"></script>
-<script src="sheet.js?v=20261230j"></script>
-<script src="admin.js?v=20261230j"></script>
+<script src="config.js?v=20261230k"></script>
+<script src="card-design.js?v=20261230k"></script>
+<script src="api.js?v=20261230k"></script>
+<script src="store.js?v=20261230k"></script>
+<script src="sheet.js?v=20261230k"></script>
+<script src="admin.js?v=20261230k"></script>
 </body>
 </html>

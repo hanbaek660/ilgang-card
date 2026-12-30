@@ -19,6 +19,8 @@ var ROSTER_SHEET = '명단'; // 이 이름의 시트를 만들고 A열에 직원
 var HEAD = ['id', '이름', '영문 직함', '목표', '실천 1', '실천 2', '실천 3', '고친 때', '사진'];
 var PHOTO_SHEET = '사진'; // 직원이 고를 작은 사진 (이름, 2024, 2026)
 var PHOTO_YEARS = ['2024', '2026'];
+var BIG_SHEET = '사진원본'; // 카드를 만들 큰 사진. 관리자만 받음 (한 칸에 다 안 들어가 8칸으로 나눠 둠)
+var BIG_PARTS = 8;
 
 function doPost(e) {
   var out;
@@ -100,14 +102,26 @@ function handle(b) {
   if (b.action === 'list' && role === 'admin') return { ok: true, entries: all(), members: members().map(function (x) { return x.name; }) };
   if (role !== 'admin') return { ok: false, error: '관리자만 할 수 있습니다.' };
 
+  if (b.action === 'bigphoto') {
+    var key = clip(b.who, 20) + '#' + clip(b.year, 4), bs = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(BIG_SHEET);
+    var br = bs ? photoRow(bs, key) : 0;
+    return { ok: true, data: br > 0 ? bs.getRange(br, 2, 1, BIG_PARTS).getValues()[0].join('') : '' };
+  }
   if (b.action === 'setphoto') {
-    var who2 = clip(b.who, 20), col = PHOTO_YEARS.indexOf(String(b.year)) + 2, data = String(b.data || '');
+    var who2 = clip(b.who, 20), col = PHOTO_YEARS.indexOf(String(b.year)) + 2, data = String(b.data || ''), big = String(b.big || '');
+    if (big && (!/^data:image\/(webp|png|jpeg);base64,/.test(big) || /[^A-Za-z0-9+\/=]/.test(big.slice(big.indexOf(',') + 1)) || big.length > 49000 * BIG_PARTS)) return { ok: false, error: '큰 사진을 넣을 수 없습니다.' };
     if (col < 2 || !/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(data) || data.length > 49000) return { ok: false, error: '사진을 넣을 수 없습니다.' };
     if (rowOf('name', who2) < 1) return { ok: false, error: '그 이름의 카드가 없습니다.' };
     return locked(function () {
       var sh = photoSheet(), at = photoRow(sh, who2);
       if (at < 1) { sh.appendRow([safe(who2), '', '']); at = sh.getLastRow(); }
       sh.getRange(at, col).setValue(data);
+      if (big) {
+        var bs = makeSheet(BIG_SHEET, ['이름', '1', '2', '3', '4', '5', '6', '7', '8']), key = who2 + '#' + b.year, br = photoRow(bs, key), parts = [];
+        for (var i = 0; i < BIG_PARTS; i++) parts.push(safe(big.slice(i * 49000, (i + 1) * 49000)));
+        if (br < 1) br = bs.getLastRow() + 1;
+        bs.getRange(br, 1, 1, BIG_PARTS + 1).setValues([[safe(key)].concat(parts)]);
+      }
       return { ok: true };
     });
   }

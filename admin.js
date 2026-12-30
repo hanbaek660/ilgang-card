@@ -77,7 +77,10 @@
       jobs.push([e, canvas, mark]);
     }
     painted = jobs;
-    for (const j of jobs) { if (mine !== turn) return; await paintTile(...j); } // 한 장씩 차례로 그림
+    // 석 장씩 그림 (저장소에서 사진을 받을 때 오래 걸리지 않게)
+    const rest = jobs.slice();
+    const painter = async () => { for (let j; mine === turn && (j = rest.shift());) await paintTile(...j); };
+    await Promise.all([painter(), painter(), painter()]);
   }
 
   // 창 크기가 바뀌면 카드를 그 크기에 맞춰 다시 또렷하게 그림
@@ -89,6 +92,7 @@
 
   async function load() {
     setStatus('불러오는 중…');
+    Photos.recheck();
     const r = await Api.call('list');
     if (!r.ok) return setStatus(r.error, 'err');
     entries = r.entries.map((e, i) => Object.assign(e, { order: i })).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
@@ -168,9 +172,13 @@
     };
     $('bulk').onclick = () => $('bulkFiles').click();
     $('bulkFiles').onchange = async ev => {
-      const files = [...ev.target.files];
+      const picked = [...ev.target.files], files = [];
       ev.target.value = '';
       let hit = 0; const miss = [], up = [];
+      for (const f of picked) {
+        if (!/\.zip$/i.test(f.name)) { files.push(f); continue; }
+        try { files.push(...await Zip.open(f)); } catch (err) { miss.push(f.name); }
+      }
       // 긴 이름부터 맞춰 봄 (이름이 겹칠 때 엉뚱한 짝을 막음)
       const byLen = entries.slice().sort((a, b) => b.name.length - a.name.length);
       for (const f of files) {
@@ -189,8 +197,8 @@
       let done = 0; const fail = [], queue = up.slice();
       const worker = async () => {
         for (let j; (j = queue.shift());) {
-          const [who, year, p] = j, data = await Photos.thumb(p);
-          const r = data ? await Api.call('setphoto', { who, year, data }) : { ok: false };
+          const [who, year, p] = j, data = await Photos.thumb(p), big = await Photos.big(p);
+          const r = data ? await Api.call('setphoto', { who, year, data, big }) : { ok: false };
           if (!r.ok) fail.push(`${year} ${who}`);
           setStatus(`직원이 고를 사진 올리는 중… ${++done} / ${up.length}`);
         }
@@ -225,7 +233,7 @@
 
   Gate.open('admin', who => {
     $('who').textContent = who.name;
-    canManage = who.role === 'admin';
+    canManage = Photos.remote = who.role === 'admin';
     document.querySelectorAll('.manage').forEach(n => (n.hidden = !canManage));
     if (!canManage) { $('heading').textContent = '일강삼목 카드 모두 보기'; $('csv').className = 'primary'; }
     $('logout').onclick = ev => { ev.preventDefault(); Gate.logout(); };
